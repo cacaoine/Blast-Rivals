@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <title>Blast Rivals</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cherry+Cream+Soda&family=Rubik:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cherry+Cream+Soda&family=Caveat:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap">
 <style>
   :root{
     --bg:#10141c; --panel:#1a2130; --panel2:#222b3d; --line:#2e3950;
@@ -547,11 +547,11 @@
   .obtn.primary{background:var(--accent); color:#1a1006; border:none;}
   .obtn:hover{filter:brightness(1.12);}
   @media (max-width:480px){ .playbtn{width:100%; padding:16px;} }
-  /* Readable game UI: Rubik carries controls and copy; Cherry Cream Soda is reserved for titles. */
-  body, body *{font-family:Rubik,system-ui,sans-serif !important; font-weight:500 !important;}
+  /* Keep the distinctive handwritten game voice, with enough size and weight for play. */
+  body, body *{font-family:'Caveat',cursive !important; font-weight:700 !important;}
   /* Keep the interface easy to read at a glance. The small labels are enlarged
      too, so the visual hierarchy stays intact instead of leaving tiny text behind. */
-  body{font-size:16px;}
+  body{font-size:18px;}
   .header-nav a,.header-profile button,.rival-join,.lobby-world-help,.lobby-stage-copy,
   .tag,.hero p,.wallet small,.account-note,.event-copy,.event-task,.loot-row,.mapdesc,
   .wep-desc,.stats,.hint,.copyright,.modedesc,.namerow,.cos-desc,.cos-for,.pl-chip,
@@ -1508,11 +1508,14 @@ function renderRivalLobby(peers){
   const sub=$('rival-lobby-sub'), avatars=$('rival-avatars'), join=$('rival-join'); if(!sub||!avatars||!join) return;
   const others=(peers||[]).filter(p=>p.kind==='viewer'&&!p.sameTab), playing=others.filter(p=>p.presence&&p.presence.playing===true);
   sub.textContent=others.length
-    ? `${others.length} rival${others.length===1?' is':'s are'} here${playing.length?` · ${playing.length} currently in a match`:''}. You can watch the lobby or join their next round.`
-    : (room?'No rivals yet — share this page to create a live lobby.':'Solo lobby ready — multiplayer appears when a shared room is available.');
+    ? `${others.length} rival${others.length===1?' is':'s are'} here${playing.length?` · ${playing.length} currently in a match`:''}. Choose Play to select a mode.`
+    : (room?'No rivals yet — choose Play to set up a match.':'Choose Play to select a mode; multiplayer appears when a shared room is available.');
   avatars.innerHTML=others.slice(0,5).map((p,i)=>`<span class="rival-dot ${p.presence&&p.presence.playing===true?'playing':''}" title="${esc(peerName(p.peer)||'Rival')}">${esc(String(peerName(p.peer)||'R').slice(0,1).toUpperCase())}</span>`).join('');
-  join.disabled=!room; join.textContent=others.length?'Join a rival':'Join multiplayer';
-  join.onclick=()=>{ if(!room) return; save.mode='mp'; persist(); renderModes(); document.getElementById('mode-section').scrollIntoView({behavior:'smooth',block:'center'}); };
+  join.disabled=false; join.textContent='Play';
+  join.onclick=()=>{
+    save.mode='mp'; persist(); renderModes(); renderMpCard();
+    document.getElementById('mode-section').scrollIntoView({behavior:'smooth',block:'center'});
+  };
 }
 async function localLogin(){
   const username=authForm().u.replace(/[^a-z0-9_-]/g,'').slice(0,20);
