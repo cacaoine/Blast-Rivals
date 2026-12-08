@@ -712,6 +712,8 @@
 
   <div class="section" id="armory">
     <h2><span>03</span> Armory — pay in bombs</h2>
+    <button class="primary-btn" id="open-armory" type="button">Enter armory</button>
+    <div id="armory-catalog" hidden>
     <div class="armbar">
       <div class="search"><span aria-hidden="true">🔍</span><input id="shop-q" placeholder="Search guns, skins and wraps…" autocomplete="off"><button class="clr" id="shop-clr" title="Clear search" hidden>✕</button></div>
       <div class="tabs" id="shop-view">
@@ -725,6 +727,7 @@
     <div class="shop" id="shop"></div>
     <div class="empty" id="shop-empty" hidden></div>
     <div class="mastery-panel" id="weapon-mastery"></div>
+    </div>
   </div>
 
   <button class="playbtn" id="play">Deploy</button>
@@ -921,8 +924,15 @@ const WEAPONS = [
 ];
 // Keep every default weapon visibly colored even if a future catalog entry is
 // imported without a color or accidentally uses white as its base.
-const DEFAULT_WEAPON_COLORS=[0x3b82c4,0xd49a2a,0xb24c3f,0x7d5ab5,0x3d82a8,0x3b9b70,0xd36b2f,0x3ab9c9];
-WEAPONS.forEach((w,i)=>{ if(!Number.isFinite(w.color)||w.color===0xffffff) w.color=DEFAULT_WEAPON_COLORS[i%DEFAULT_WEAPON_COLORS.length]; w.defaultColor=w.color; });
+const DEFAULT_WEAPON_COLORS=[0x3f8fc4,0xd4a72c,0xb63f36,0x8a62c4,0x35cbe6,0x39a968,0xe56d2f,0x2db89c];
+const VIBRANT_WEAPON_COLORS={
+  blaster:0x4b78b8,hornet:0xd4a72c,boomstick:0xb63f36,judge:0x8a62c4,warhawk:0x3f8fc4,longshot:0x39a968,
+  meganuke:0xe56d2f,railgun:0x35cbe6,scatter:0xf17a56,pulse:0x6679e8,needle:0xd64fb7,frostbite:0x73d9e8,
+  sunflare:0xf0b93e,vortex:0x9c63e0,sawblade:0xaeb8c6,cinder:0xe9513c,trident:0x2db89c,echo:0xc574e8,
+  quake:0xe47e2d,silencer:0x566a83,comet:0xf09242,thorn:0x56c96d,monarch:0xe1b63c,abyss:0x5a4bb0,
+  flaregun:0xe84475,atlas:0x7c9c73,prism:0xe64acb
+};
+WEAPONS.forEach((w,i)=>{ w.color=VIBRANT_WEAPON_COLORS[w.id]||((!Number.isFinite(w.color)||w.color===0xffffff)?DEFAULT_WEAPON_COLORS[i%DEFAULT_WEAPON_COLORS.length]:w.color); w.defaultColor=w.color; });
 const WEAPON_MILESTONES=[
   {id:'marksman',metric:'kills',target:100,label:'100 eliminations',reward:'Marksman badge'},
   {id:'veteran',metric:'kills',target:400,label:'400 eliminations',reward:'Veteran badge'},
@@ -1885,6 +1895,9 @@ $('contracts-modal').addEventListener('click',e=>{ if(e.target.id==='contracts-m
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && $('weapon-modal').classList.contains('open')){ closeWeaponModal(); e.stopPropagation(); } });   // only the modal closes; the plaza stays
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && $('contracts-modal').classList.contains('open')){ closeWeaponContracts(); e.stopPropagation(); } });
 /* armory toolbar wiring */
+function openArmoryCatalog(){ $('armory-catalog').hidden=false; $('open-armory').hidden=true; renderShop(); $('armory').scrollIntoView({behavior:'smooth',block:'start'}); }
+$('open-armory').onclick=openArmoryCatalog;
+$('lobby').querySelector('a[href="#armory"]').onclick=e=>{ e.preventDefault(); openArmoryCatalog(); };
 $('shop-q').addEventListener('input',e=>{ shopUI.q=e.target.value; $('shop-clr').hidden=!shopUI.q; renderShop(); });
 $('shop-clr').onclick=()=>{ shopUI.q=''; $('shop-q').value=''; $('shop-clr').hidden=true; renderShop(); $('shop-q').focus(); };
 $('shop-view').addEventListener('click',e=>{ const t=e.target.closest('.tab'); if(!t) return;
@@ -3704,7 +3717,7 @@ function interactLobby(){
   const o=lobbyAim(); if(!o) return;
   if(o.userData.lobbyWeapon){ openWeaponModal(o.userData.lobbyWeapon); sfx('buy'); }
   else if(o.userData.lobbyFormat) lobbyPortal(o.userData.lobbyFormat);
-  else if(o.userData.lobbyShop){ document.getElementById('armory').scrollIntoView({behavior:'smooth',block:'start'}); exitExplore(); }
+  else if(o.userData.lobbyShop){ openArmoryCatalog(); exitExplore(); }
   else if(o.userData.lobbyToy){
     const state=o.userData.lobbyToyState; if(state) state.pulse=1;
     mySay={m:`${o.userData.lobbyToy} activated — cosmetic only`,t:Date.now()};
