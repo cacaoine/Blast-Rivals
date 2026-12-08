@@ -3820,13 +3820,13 @@ function stepBot(bot,dt){
     bot.reloading-=dt;
     if(bot.reloading<=0) bot.ammo=bot.weapon.mag;
   }
-  if(G.underground){
-    bot.windup=0; bot.target=null; bot.strafe=0; bot.mvel?.set?.(0,0,0); return;
-  }
+  // The player is hidden from bot vision inside the secret room, but the AI
+  // keeps its patrol, jump, reload, and wander timers running on the surface.
+  const playerHidden=!!G.underground;
   const eye=camera.getWorldPosition(new THREE.Vector3());
   const toPlayer=G.pos.clone().sub(bot.mesh.position); toPlayer.y=0;
   const dist=toPlayer.length();
-  const los=!G.dead && dist<48 && botLOS(bot, eye);
+  const los=!playerHidden && !G.dead && dist<48 && botLOS(bot, eye);
   // pick wander target
   bot.retarget-=dt;
   if(bot.retarget<=0 || !bot.target){
