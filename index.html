@@ -1909,8 +1909,8 @@ function addSecretBunker(x,z){
   // One large room runs beneath the whole arena. It has a real floor, walls,
   // and ceiling below the terrain rather than being hidden inside props.
   box(roomSize,.2,roomSize,0,-3.9,0,0x163b58,{solid:true,underground:true});
-  box(.35,4,roomSize,-half,-2,0,0x4d2f87,{underground:true}); box(.35,4,roomSize,half,-2,0,0x1d8b91,{underground:true});
-  box(roomSize,4,.35,0,-2,-half,0x7d3f75,{underground:true}); box(roomSize,4,.35,0,-2,half,0x285aa8,{underground:true});
+  box(.35,3.6,roomSize,-half,-2.2,0,0x4d2f87,{underground:true}); box(.35,3.6,roomSize,half,-2.2,0,0x1d8b91,{underground:true});
+  box(roomSize,3.6,.35,0,-2.2,-half,0x7d3f75,{underground:true}); box(roomSize,3.6,.35,0,-2.2,half,0x285aa8,{underground:true});
   const ceiling=new THREE.Mesh(new THREE.BoxGeometry(roomSize,.18,roomSize),new THREE.MeshLambertMaterial({color:0x1b2a3a,transparent:true,opacity:.16,side:THREE.DoubleSide}));
   ceiling.position.set(0,-.08,0); ceiling.visible=false; ceiling.userData.secretCeiling=true; scene.add(ceiling); zone.ceiling=ceiling;
   colliders.push({minX:-half,maxX:half,minY:-.17,maxY:.01,minZ:-half,maxZ:half,underground:true});
@@ -1951,14 +1951,17 @@ function addSecretBunker(x,z){
   });
   // Disguised as an ordinary supply crate: the access control is functional,
   // but its silhouette, wood tone, and hardware match nearby map props.
-  const keypad=box(1.35,1.35,1.35,entryX,.675,entryZ,0x6f5236,{solid:true});
+  // Keep the crate behind the entry trigger so its collider never blocks the
+  // player's route into the room after the password is accepted.
+  const keypadZ=entryZ+1.55;
+  const keypad=box(1.35,1.35,1.35,entryX,.675,keypadZ,0x6f5236,{solid:true});
   keypad.userData.secretKeypad=true; zone.keypad=keypad;
-  box(.1,1.18,.1,entryX-.55,.675,entryZ-.7,0x2b2119,{deco:true});
-  box(.1,1.18,.1,entryX+.55,.675,entryZ-.7,0x2b2119,{deco:true});
-  box(1.04,.09,.035,entryX,.68,entryZ-.7,0x2b2119,{deco:true});
-  box(.7,.045,.025,entryX,.68,entryZ-.725,0x514638,{deco:true});
+  box(.1,1.18,.1,entryX-.55,.675,keypadZ-.7,0x2b2119,{deco:true});
+  box(.1,1.18,.1,entryX+.55,.675,keypadZ-.7,0x2b2119,{deco:true});
+  box(1.04,.09,.035,entryX,.68,keypadZ-.7,0x2b2119,{deco:true});
+  box(.7,.045,.025,entryX,.68,keypadZ-.725,0x514638,{deco:true});
   [[-.53,-.53],[.53,-.53],[-.53,.53],[.53,.53]].forEach(([sx,sz])=>{
-    const bolt=glowBox(.06,.06,.03,entryX+sx*.9,.68,entryZ+sz*.9,0x8a6a42);
+    const bolt=glowBox(.06,.06,.03,entryX+sx*.9,.68,keypadZ+sz*.9,0x8a6a42);
     bolt.material.opacity=.3; bolt.material.transparent=true;
   });
   // Props conceal the access point; there is no visible hatch or opening.
