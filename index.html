@@ -1991,6 +1991,28 @@ function nearSecretKeypad(){
   const z=secretBunker(); if(!z||G.underground) return false;
   return Math.hypot(G.pos.x-z.entryX,G.pos.z-z.entryZ)<2.5;
 }
+const secretKeypadRay=new THREE.Raycaster();
+let secretKeypadTaps=0, secretKeypadLastTap=0;
+function secretKeypadHit(e){
+  const z=secretBunker(); if(!z||!z.keypad||!nearSecretKeypad()) return false;
+  let nx=0, ny=0;
+  if(document.pointerLockElement!==canvas && e && typeof e.clientX==='number'){
+    const r=canvas.getBoundingClientRect();
+    nx=((e.clientX-r.left)/r.width)*2-1; ny=-((e.clientY-r.top)/r.height)*2+1;
+  }
+  secretKeypadRay.setFromCamera(new THREE.Vector2(nx,ny),camera);
+  const hit=secretKeypadRay.intersectObject(z.keypad,true)[0];
+  return !!hit && hit.distance<5;
+}
+function tapSecretKeypad(e){
+  if(!secretKeypadHit(e)) return false;
+  const now=performance.now();
+  if(now-secretKeypadLastTap>1400) secretKeypadTaps=0;
+  secretKeypadLastTap=now; secretKeypadTaps++;
+  sfx('buy');
+  if(secretKeypadTaps>=3){ secretKeypadTaps=0; secretKeypadLastTap=0; openSecretKeypad(); }
+  return true;
+}
 function openSecretKeypad(){
   if(!nearSecretKeypad()) return;
   const locked=secretKeypadLocked();
@@ -3108,9 +3130,12 @@ document.addEventListener('mousemove',e=>{
 let firing=false;
 addEventListener('mousedown',e=>{
   if(G && G.lobby && exploring && e.button===0 && !(e.target && e.target.closest('button,input,select,a,.weapon-modal,#chatbox'))){ dragLook=true; interactLobby(); return; }
-  if(G && !G.lobby && e.button===0 && nearSecretKeypad() && !(e.target&&e.target.closest('.secret-keypad'))){ openSecretKeypad(); return; }
+  if(G && !G.lobby && e.button===0 && !(e.target&&e.target.closest('.secret-keypad')) && tapSecretKeypad(e)){ return; }
   if(G && document.pointerLockElement===canvas && e.button===0){ if(G.lobby) return; firing=true; tryFire(); }
 });
+canvas.addEventListener('touchstart',e=>{
+  if(G && !G.lobby && !e.target.closest('.secret-keypad') && tapSecretKeypad(e.changedTouches[0])) e.preventDefault();
+},{passive:false});
 addEventListener('mouseup',e=>{ if(e.button===0){ firing=false; dragLook=false; } });
 document.addEventListener('pointerlockchange',()=>{
   const locked=document.pointerLockElement===canvas;
