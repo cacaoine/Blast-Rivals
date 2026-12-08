@@ -1745,7 +1745,11 @@ function renderModes(){
   const play=$('play'); if(play) play.textContent=(save.mode==='mp' && room && room.kind==='rtdb')?(net.code?`Open game ${net.code}`:'Find a game'):'Deploy';
 }
 $('mode-solo').onclick=()=>{ save.mode='solo'; persist(); renderModes(); };
-$('mode-mp').onclick=()=>{ if(!room){ return; } save.mode='mp'; persist(); renderModes(); };
+$('mode-mp').onclick=()=>{
+  save.mode='mp'; persist(); renderModes(); renderMpCard();
+  if(!room){ const st=$('mp-status'); if(st) st.textContent='Waiting for connection'; }
+  $('mode-section').scrollIntoView({behavior:'smooth',block:'center'});
+};
 $('callsign').value=save.name;
 $('callsign').addEventListener('input',e=>{
   save.name=e.target.value.toUpperCase().replace(/[^A-Z0-9 _-]/g,'').slice(0,14)||'RIVAL';
@@ -2863,8 +2867,13 @@ async function refreshRoomList(){
 function renderMpCard(){
   const el=$('mp-panel'); if(!el) return;
   const online=room && room.kind==='rtdb';
-  el.hidden=!(online && save.mode==='mp');
+  el.hidden=save.mode!=='mp';
   if(el.hidden){ mpSig=''; return; }
+  if(!online){
+    mpSig='offline';
+    el.innerHTML='<div class="mp-title">Multiplayer unavailable</div><div class="mp-sub bad">The online room service is still connecting. Check your connection and refresh the page, then select Multiplayer again.</div>';
+    return;
+  }
   // only rebuild when something visible changed, so typing in the code box is never interrupted
   const sig=[fbUser?fbUser.uid:'', net.code, net.map, save.map, mpMsg, net.peersList.map(p=>p.peer+':'+peerName(p.peer)+':'+(p.presence&&p.presence.playing?1:0)).join(','),
     roomList.map(r=>r.code+r.n+(r.live?1:0)+r.map).join(',')].join('|');
@@ -4192,6 +4201,9 @@ animate();
 
 /* ================= WIRING ================= */
 $('play').onclick=async()=>{
+  if(save.mode==='mp' && !room){
+    mpMsg='Multiplayer is not connected yet — check your connection and try again.'; renderMpCard(); $('mode-section').scrollIntoView({behavior:'smooth',block:'center'}); return;
+  }
   if(save.mode==='mp' && room && room.kind==='rtdb'){
     if(!net.code){ const ok=await quickMatch(); if(!ok) return; }   // quick match, then the game lobby
     showGameLobby(); return;
@@ -4227,9 +4239,9 @@ document.addEventListener('click',e=>{ if(G && !G.lobby && !G.over && !G.paused 
   }
   if(!room){
     renderRivalLobby([]);
-    st.textContent='Solo only in this view';
-    $('mode-mp').disabled=true;
-    if(save.mode==='mp'){ save.mode='solo'; persist(); renderModes(); }
+    st.textContent='Multiplayer unavailable — check connection';
+    $('mode-mp').disabled=false;
+    if(save.mode==='mp') renderMpCard();
     return;
   }
   if(G&&G.lobby) publishLobbyPresence();
