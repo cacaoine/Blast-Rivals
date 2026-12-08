@@ -1945,11 +1945,19 @@ function addSecretBunker(x,z){
     const point=new THREE.PointLight(p[2],.35,12); point.position.set(p[0],-.7,p[1]); scene.add(point);
     mapAnims.push((dt,t)=>{ lamp.material.opacity=.6+Math.abs(Math.sin(t*2+p[0]))*.35; lamp.material.transparent=true; });
   });
-  const keypad=box(.9,1.55,.28,entryX,.82,entryZ,0x172536,{solid:true});
+  // Disguised as a weathered maintenance junction box: the access control is
+  // functional, but its silhouette and colors blend into the bunker props.
+  const keypad=box(.76,1.18,.24,entryX,.64,entryZ,0x6f5236,{solid:true});
   keypad.userData.secretKeypad=true; zone.keypad=keypad;
-  const keypadScreen=glowBox(.58,.3,.035,entryX,1.18,entryZ-.16,0x35d0ba);
-  for(let row=0;row<2;row++) for(let col=0;col<3;col++) glowBox(.1,.1,.035,entryX-.23+col*.23,.72-row*.2,entryZ-.16,0xffd166);
-  mapAnims.push((dt,t)=>{ keypadScreen.material.opacity=.55+Math.abs(Math.sin(t*2.2))*.35; keypadScreen.material.transparent=true; });
+  box(.56,.73,.035,entryX,.68,entryZ-.145,0x3b4140,{deco:true});
+  for(let row=0;row<4;row++) box(.34,.035,.018,entryX,.45+row*.15,entryZ-.17,0x60645a,{deco:true});
+  [[-.27,-.43],[.27,-.43],[-.27,.43],[.27,.43]].forEach(([sx,sy])=>{
+    const bolt=glowBox(.045,.045,.02,entryX+sx,.64+sy,entryZ-.18,0x8a6a42);
+    bolt.material.opacity=.42; bolt.material.transparent=true;
+  });
+  const keypadStatus=glowBox(.07,.07,.025,entryX,.98,entryZ-.18,0x7c8b62);
+  keypadStatus.material.opacity=.28; keypadStatus.material.transparent=true;
+  mapAnims.push((dt,t)=>{ keypadStatus.material.opacity=.18+Math.abs(Math.sin(t*1.4))*.16; });
   // Props conceal the access point; there is no visible hatch or opening.
   box(1.4,1.5,1.4,entryX-1.8,.75,entryZ+1.1,0x6f5236);
   box(1.25,1.9,1.25,entryX+2.2,.95,entryZ+.5,0x8a6a42);
