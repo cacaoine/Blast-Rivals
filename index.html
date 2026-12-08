@@ -550,7 +550,25 @@
   @media (max-width:480px){ .playbtn{width:100%; padding:16px;} }
   /* Typography: Caveat carries the interface copy; Cherry Cream Soda marks titles. */
   body, body *{font-family:'Caveat',cursive !important; font-weight:700 !important;}
-  body{font-size:18px;}
+  /* Keep the interface easy to read at a glance. The small labels are enlarged
+     too, so the visual hierarchy stays intact instead of leaving tiny text behind. */
+  body{font-size:20px;}
+  .header-nav a,.header-profile button,.rival-join,.lobby-world-help,.lobby-stage-copy,
+  .tag,.hero p,.wallet small,.account-note,.event-copy,.event-task,.loot-row,.mapdesc,
+  .wep-desc,.stats,.hint,.copyright,.modedesc,.namerow,.cos-desc,.cos-for,.pl-chip,
+  #plaza-hint,#chat-hint,#plaza-chat div,.srv-row,.srv-empty,.padsetup-card .sub,
+  .padsetup-field,.gl-share,.gl-row,.gl-team-empty,.gl-team-player,.gl-status,
+  .mp-sub,.mp-player,.field,.autherr,.authfoot,.ghost,.pb-sub,.ev-sub,.ev-cases small,
+  .ev-bar,.tasklist div,.search input,.tab,.empty,.modal-option-desc,.settings-note,
+  .settings-error,.avatar-view-label,.avatar-studio-controls label,.secret-keypad-card p,
+  .secret-keypad-error,.feeditem,.slot,.sub{font-size:15px;}
+  .header-brand small,.header-user small,.progress-stat small,.gl-team h3,.gl-player .r,
+  .event-box h3,.ev-badge,.ev-cat .n,.wep-tag,#wep-label,#reload-note,#ability-note,
+  #score-box .goal,#bomb-box small,.slot,.field{font-size:13px;}
+  button,.primary-btn,.obtn,.playbtn,.modecard,.wbtn,.atab,.tab,.search .clr,
+  .gl-row select,.gl-team-actions button,.modal-close,.avatar-views button,
+  .header-profile button,.settings-fields input,.settings-fields select{font-size:16px;}
+  input,select,textarea{font-size:16px;}
   h1,h2,h3,h4,h5,h6,[class*="title"],[class*="name"],.header-brand,.mapname,.wep-name,
   .playbtn,.footer-label,.modename,.gl-code,.mp-code,.primary-btn,.big,#wep-label,#ammo,#score-box{
     font-family:'Cherry Cream Soda',cursive !important;
@@ -2771,19 +2789,21 @@ function syncRemotes(){
     live.add(p.peer);
     let r=remotes.get(p.peer);
     const pr=p.presence;
-    if(pr.hidden===true){
+    const visibleSecret=!!(G&&G.underground&&pr.secretRoom===true&&typeof pr.sx==='number');
+    if(pr.hidden===true&&!visibleSecret){
       if(r){ r.mesh.visible=false; if(r.tag) r.tag.hidden=true; }
       return;
     }
+    const rx=visibleSecret?pr.sx:pr.x, ry=visibleSecret?pr.sy:pr.y, rz=visibleSecret?pr.sz:pr.z;
     if(!r){
       r={mesh:makeRig((p.presence&&p.presence.avatarColor)||peerColor(p.peer),p.presence&&p.presence.avatarItem), tx:0,ty:0,tz:0,tyaw:0, name:peerName(p.peer), snaps:[], phase:0, wep:null, hp:100, tag:null};
-      if(typeof pr.x==='number'){ r.mesh.position.set(+pr.x||0,Math.max(0,+pr.y||0),+pr.z||0); }
+      if(typeof rx==='number'){ r.mesh.position.set(+rx||0,+ry||0,+rz||0); }
       r.tag=makeTag($('tags'),'');
       remotes.set(p.peer,r);
     }
-    if(typeof pr.x==='number'&&isFinite(pr.x)){
+    if(typeof rx==='number'&&isFinite(rx)){
       const last=r.snaps[r.snaps.length-1];
-      const x=+pr.x, y=Math.max(0,+pr.y||0), z=+pr.z||0, yaw=+pr.yaw||0;
+      const x=+rx, y=+ry||0, z=+rz||0, yaw=+pr.yaw||0;
       if(!last || last.x!==x || last.y!==y || last.z!==z || last.yaw!==yaw){
         r.snaps.push({t:performance.now(), x,y,z,yaw}); if(r.snaps.length>12) r.snaps.shift();
       }
@@ -3987,7 +4007,8 @@ function animate(){
   /* opponents */
   if(inMp()){
     const secret=!!G.underground;
-    room.presence({wep:G.wep, hidden:secret, x:secret?0:+G.pos.x.toFixed(2), y:secret?0:+G.pos.y.toFixed(2), z:secret?38:+G.pos.z.toFixed(2),
+    room.presence({wep:G.wep, hidden:secret, secretRoom:secret, sx:secret?+G.pos.x.toFixed(2):null, sy:secret?+G.pos.y.toFixed(2):null, sz:secret?+G.pos.z.toFixed(2):null,
+      x:secret?0:+G.pos.x.toFixed(2), y:secret?0:+G.pos.y.toFixed(2), z:secret?38:+G.pos.z.toFixed(2),
       yaw:+yaw.toFixed(3), hp:Math.round(G.hp), score:G.kills}).catch(()=>{});
     syncRemotes();
     let best=0;
