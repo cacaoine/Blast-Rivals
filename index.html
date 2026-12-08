@@ -1931,6 +1931,14 @@ function addSecretBunker(x,z){
   box(roomSize-.8,.16,.3,0,-.2,0,0x243b50,{deco:true});
   detailedCrate(-10,-9,2.3,0x704b31,true); detailedCrate(10,-9,1.9,0x49677b,true);
   detailedBarrel(-12,10,0x52677b,true); detailedBarrel(12,10,0x7c5135,true);
+  detailedBench(0,-13,0,0x3c5667,true); detailedSign(0,13,0x35d0ba,Math.PI,true);
+  box(4.8,1.8,.65,0,-2.75,0,0x1b2b3a,{solid:true,underground:true});
+  box(4.25,1.15,.08,0,-2.5,-.37,0x10202c,{deco:true});
+  [-1.45,0,1.45].forEach((px,i)=>{
+    const screen=glowBox(.95,.55,.04,px,-2.48,-.43,[0x35d0ba,0xffd166,0xff4fa3][i]);
+    screen.material.opacity=.62; screen.material.transparent=true;
+  });
+  [-1.9,-.95,0,.95,1.9].forEach(px=>box(.18,.08,.1,px,-3.2,-.42,0xffd166,{deco:true}));
   detailedPipe(-7,-1.15,-16,18,0x738695,.1); detailedPipe(8,-1.35,16,16,0x7c5845,-.16);
   [[-17,-13,0xff4fa3],[17,-13,0x35d0ba],[-17,13,0xffd166],[17,13,0x8e6cc0]].forEach(p=>{
     const lamp=glowBox(.28,.28,.28,p[0],-.65,p[1],p[2]);
@@ -2062,23 +2070,24 @@ function tree(x,z,trunkH,trunkC,crownC,crownShape){
   }
 }
 function detailedCrate(x,z,size=2,color=0x765433,underground=false){
-  const h=size*.82, opts={solid:true,jumpable:true,underground};
-  box(size,h,size,x,h/2,z,color,opts);
+  const h=size*.82, baseY=underground?-3.8:0, opts={solid:true,jumpable:true,underground};
+  box(size,h,size,x,baseY+h/2,z,color,opts);
   const edge=0x2b2119;
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{
-    box(.1,h+.05,.1,x+sx*(size/2-.08),h/2,z+sz*(size/2-.08),edge,{deco:true});
+    box(.1,h+.05,.1,x+sx*(size/2-.08),baseY+h/2,z+sz*(size/2-.08),edge,{deco:true});
   });
-  box(size*.82,.1,.08,x,h*.48,z-size/2-.045,edge,{deco:true});
-  box(.08,.1,size*.82,x-size/2-.045,h*.48,z,edge,{deco:true});
-  const stamp=glowBox(size*.28,.025,.025,x,h*.71,z-size/2-.055,0xffc45c);
+  box(size*.82,.1,.08,x,baseY+h*.48,z-size/2-.045,edge,{deco:true});
+  box(.08,.1,size*.82,x-size/2-.045,baseY+h*.48,z,edge,{deco:true});
+  const stamp=glowBox(size*.28,.025,.025,x,baseY+h*.71,z-size/2-.055,0xffc45c);
   stamp.material.opacity=.72; stamp.material.transparent=true;
   return stamp;
 }
 function detailedBarrel(x,z,color=0x5b6d7e,underground=false){
-  cyl(.72,1.45,x,.73,z,color,false);
-  const bands=[.28,.74,1.2].map(y=>new THREE.Mesh(new THREE.TorusGeometry(.74,.055,7,18),new THREE.MeshLambertMaterial({color:0x252b35})));
-  bands.forEach(r=>{r.rotation.x=Math.PI/2;r.position.set(x,r.position.y+y-.73,z);scene.add(r);});
-  const cap=glowBox(1.1,.035,1.1,x,1.47,z,0x9bb0bd); cap.material.opacity=.6; cap.material.transparent=true;
+  const baseY=underground?-3.8:0;
+  cyl(.72,1.45,x,baseY+.73,z,color,false);
+  const bands=[.28,.74,1.2].map(y=>({y,m:new THREE.Mesh(new THREE.TorusGeometry(.74,.055,7,18),new THREE.MeshLambertMaterial({color:0x252b35}))}));
+  bands.forEach(({y,m})=>{m.rotation.x=Math.PI/2;m.position.set(x,baseY+y,z);scene.add(m);});
+  const cap=glowBox(1.1,.035,1.1,x,baseY+1.47,z,0x9bb0bd); cap.material.opacity=.6; cap.material.transparent=true;
   if(underground && colliders.length) colliders[colliders.length-1].underground=true;
 }
 function detailedLamp(x,z,color=0xffc46b){
@@ -2092,6 +2101,33 @@ function detailedPipe(x,y,z,length,color=0x687887,rotY=0){
   const p=cyl(.16,length,x,y,z,color,true); p.rotation.z=Math.PI/2; p.rotation.y=rotY;
   for(const side of [-1,1]) box(.48,.28,.48,x+side*length*.42*Math.cos(rotY),y,z+side*length*.42*Math.sin(rotY),0x293542,{deco:true});
   return p;
+}
+function detailedBench(x,z,rotY=0,color=0x6b4c32,underground=false){
+  const baseY=underground?-3.8:0;
+  const seat=box(2.8,.18,.62,x,baseY+.95,z,color,{solid:true,underground,rotY});
+  box(.16,.9,.5,x-1.05*Math.cos(rotY),baseY+.48,z-1.05*Math.sin(rotY),0x29323b,{solid:true,underground,rotY});
+  box(.16,.9,.5,x+1.05*Math.cos(rotY),baseY+.48,z+1.05*Math.sin(rotY),0x29323b,{solid:true,underground,rotY});
+  box(2.35,.1,.08,x,baseY+.72,z-.31,0xb58a55,{deco:true,rotY});
+  return seat;
+}
+function detailedSign(x,z,accent=0x35d0ba,rotY=0,underground=false){
+  const baseY=underground?-3.8:0;
+  box(.12,2.8,.12,x,baseY+1.4,z,0x354353,{deco:true,rotY});
+  box(1.55,.9,.1,x,baseY+2.35,z,0x182433,{deco:true,rotY});
+  box(1.2,.08,.03,x,baseY+2.58,z-.06,accent,{deco:true,rotY});
+  box(.82,.07,.03,x,baseY+2.36,z-.06,0xd9e7ee,{deco:true,rotY});
+  const lamp=glowBox(.14,.14,.04,x,baseY+2.08,z-.07,accent); lamp.material.opacity=.75; lamp.material.transparent=true;
+  if(underground){ const c=colliders[colliders.length-1]; if(c) c.underground=true; }
+}
+function rockCluster(x,z,color=0x647487,ice=false){
+  for(let i=0;i<3;i++){
+    const m=new THREE.Mesh(new THREE.DodecahedronGeometry(.65+Math.random()*.55,0),new THREE.MeshLambertMaterial({color:ice?0xb9e9f4:color}));
+    m.position.set(x+(i-1)*.72,.45+Math.random()*.3,z+(i%2-.5)*.65); m.scale.y=.7+Math.random()*.65; m.rotation.y=Math.random()*Math.PI; scene.add(m);
+  }
+}
+function cableRun(x,z,length,color=0x202a34){
+  const cable=cyl(.07,length,x,3.8,z,color,true); cable.rotation.z=Math.PI/2;
+  for(const side of [-1,1]){ const hook=box(.12,.32,.12,x+side*length*.42,3.65,z,0x667582,{deco:true}); hook.rotation.y=.2; }
 }
 /* Shared gameplay dressing: every map gets the same readable movement language —
    trampolines, jumpable props, and solid cover that blocks line of sight. */
@@ -2150,6 +2186,17 @@ function addSharedMapFeatures(mapId){
   [[-18,16,0x5b6d7e],[18,-16,0x7b5138],[-31,2,0x394c60],[31,-2,0x5b6d7e]].forEach(p=>detailedBarrel(p[0],p[1],p[2]));
   [[-38,-18],[38,18],[-18,38],[18,-38]].forEach((p,i)=>detailedLamp(p[0],p[1],colors[i%colors.length]));
   detailedPipe(-10,4,-34,12,0x6c7883,.2); detailedPipe(10,5,34,12,0x8c6040,-.2);
+  // Themed landmarks make each arena feel occupied and give the shared pass
+  // a different visual language without changing the battle layout.
+  const theme={
+    arena:{accent:0xffb35c,rock:0x8f7040}, docks:{accent:0x7fd4e8,rock:0x536879},
+    construction:{accent:0xff7048,rock:0x69727b}, glacier:{accent:0xb9e9f4,rock:0x789bab},
+    ruins:{accent:0x9be07c,rock:0x69775a}, splash:{accent:0xff8fb2,rock:0x587c91}
+  }[mapId]||{accent:0x35d0ba,rock:0x647487};
+  [[-27,-16,0],[27,16,Math.PI],[0,30,Math.PI/2]].forEach(p=>detailedBench(p[0],p[1],p[2],theme.rock));
+  [[-36,6,0],[36,-6,Math.PI],[6,-36,Math.PI/2]].forEach(p=>detailedSign(p[0],p[1],theme.accent,p[2]));
+  [[-34,-17],[34,17],[-17,34],[17,-34]].forEach(p=>rockCluster(p[0],p[1],theme.rock,mapId==='glacier'||mapId==='caverns'));
+  cableRun(-12,-38,14,theme.rock); cableRun(12,38,14,theme.rock);
   // One concealed underground bunker per map.
   addSecretBunker(-34,26);
 }
