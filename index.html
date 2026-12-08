@@ -432,6 +432,15 @@
   .armhead select{background:var(--panel); border:1px solid var(--line); color:var(--text); border-radius:7px; padding:4px 8px;
     font-family:Rubik,sans-serif; font-size:12px;}
   .empty{color:var(--dim); font-size:13px; padding:28px; text-align:center; border:1px dashed var(--line); border-radius:12px;}
+  .mastery-panel{margin-top:16px; padding:14px; border:1px solid rgba(255,209,102,.28); border-radius:12px; background:linear-gradient(135deg,rgba(102,67,18,.22),rgba(26,33,48,.82));}
+  .mastery-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+  .mastery-title{font-family:'Cherry Cream Soda',cursive; color:var(--gold); font-size:18px;}
+  .mastery-sub{color:var(--dim); font-size:14px; line-height:1.45; margin-top:3px;}
+  .mastery-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:8px; margin-top:12px;}
+  .mastery-card{padding:9px 10px; border:1px solid var(--line); border-radius:9px; background:rgba(10,13,19,.36);}
+  .mastery-card strong{display:block; color:var(--text); font-size:15px;}
+  .mastery-card small{display:block; color:var(--dim); font-size:13px; margin-top:3px; line-height:1.35;}
+  .mastery-card .bar{margin-top:7px; height:6px;}
   .wep-options{display:flex; gap:6px; flex-wrap:wrap; min-height:24px;}
   .wep-option{display:inline-flex; align-items:center; gap:5px; color:var(--dim); font-size:10.5px; background:var(--panel2);
     border:1px solid var(--line); border-radius:20px; padding:4px 8px;}
@@ -691,6 +700,7 @@
       <label>Sort <select id="shop-sort"><option value="price">Price: low → high</option><option value="price-desc">Price: high → low</option><option value="dmg">Damage</option><option value="dps">DPS</option><option value="name">Name</option></select></label></div>
     <div class="shop" id="shop"></div>
     <div class="empty" id="shop-empty" hidden></div>
+    <div class="mastery-panel" id="weapon-mastery"></div>
   </div>
 
   <button class="playbtn" id="play">Deploy</button>
@@ -870,6 +880,12 @@ const WEAPONS = [
 // imported without a color or accidentally uses white as its base.
 const DEFAULT_WEAPON_COLORS=[0x3b82c4,0xd49a2a,0xb24c3f,0x7d5ab5,0x3d82a8,0x3b9b70,0xd36b2f,0x3ab9c9];
 WEAPONS.forEach((w,i)=>{ if(!Number.isFinite(w.color)||w.color===0xffffff) w.color=DEFAULT_WEAPON_COLORS[i%DEFAULT_WEAPON_COLORS.length]; w.defaultColor=w.color; });
+const WEAPON_MILESTONES=[
+  {id:'marksman',metric:'kills',target:75,label:'75 eliminations',reward:'Marksman badge'},
+  {id:'veteran',metric:'kills',target:250,label:'250 eliminations',reward:'Veteran badge'},
+  {id:'precision',metric:'headshots',target:60,label:'60 headshots',reward:'Precision badge'},
+  {id:'champion',metric:'wins',target:25,label:'25 match wins',reward:'Champion title'}
+];
 const ABILITY_INFO={
   scope:{name:'Scope In/Out',key:'F'},
   doubleJump:{name:'Double Jump',key:'F'},
@@ -1020,7 +1036,7 @@ function defaults(){
   return {bombs:150, owned:['blaster'], equipped:'blaster', map:'arena', mode:'solo', matchFormat:'1v1', botLevel:1, winStreak:0, bestWinStreak:0, avatarColor:'#4fa3d1', avatarItem:'none', avatarItemColor:'#ffd166', secretKeypadFails:0, secretKeypadDay:'',
           name:'RIVAL-'+Math.floor(1000+Math.random()*9000),
           ownedSkins:[], skins:{}, ownedWraps:[], wrap:{}, roundsWon:0, level:1, xp:0, totalKills:0, headshots:0,
-          eventKey:'', eventCasesEarned:0, eventCasesOpened:0, eventTasks:[], eventStats:{kills:0,headshots:0,wins:0,bombs:0,damage:0}, updatedAt:0};
+          eventKey:'', eventCasesEarned:0, eventCasesOpened:0, eventTasks:[], eventStats:{kills:0,headshots:0,wins:0,bombs:0,damage:0}, weaponMastery:{}, masteryRewards:[], updatedAt:0};
 }
 function loadSave(){
   const d=defaults();
@@ -1182,7 +1198,7 @@ function profileBody(){
   return {bombs:save.bombs, owned:save.owned, equipped:save.equipped, ownedSkins:save.ownedSkins,
     skins:save.skins, ownedWraps:save.ownedWraps, wrap:save.wrap, name:save.name,
     roundsWon:save.roundsWon||0, level:save.level||1, xp:save.xp||0, totalKills:save.totalKills||0, headshots:save.headshots||0, matchFormat:save.matchFormat||'1v1', botLevel:save.botLevel||save.level||1, winStreak:save.winStreak||0, bestWinStreak:save.bestWinStreak||0, avatarColor:save.avatarColor||'#4fa3d1', avatarItem:save.avatarItem||'none', avatarItemColor:save.avatarItemColor||'#ffd166', secretKeypadFails:save.secretKeypadFails||0, secretKeypadDay:save.secretKeypadDay||'',
-    eventKey:save.eventKey, eventCasesEarned:save.eventCasesEarned||0, eventCasesOpened:save.eventCasesOpened||0, eventTasks:save.eventTasks||[], eventStats:save.eventStats||{}, map:save.map, mode:save.mode, updatedAt:Date.now()};
+    eventKey:save.eventKey, eventCasesEarned:save.eventCasesEarned||0, eventCasesOpened:save.eventCasesOpened||0, eventTasks:save.eventTasks||[], eventStats:save.eventStats||{}, weaponMastery:save.weaponMastery||{}, masteryRewards:save.masteryRewards||[], map:save.map, mode:save.mode, updatedAt:Date.now()};
 }
 function mergeProfile(d){
   if(!d || typeof d!=='object') return;
@@ -1201,6 +1217,8 @@ function mergeProfile(d){
   if(typeof d.avatarColor==='string' && /^#[0-9a-f]{6}$/i.test(d.avatarColor)) save.avatarColor=d.avatarColor;
   if(typeof d.avatarItem==='string' && AVATAR_ITEMS.some(x=>x.id===d.avatarItem)) save.avatarItem=d.avatarItem;
   if(typeof d.avatarItemColor==='string' && /^#[0-9a-f]{6}$/i.test(d.avatarItemColor)) save.avatarItemColor=d.avatarItemColor;
+  if(d.weaponMastery && typeof d.weaponMastery==='object') save.weaponMastery=d.weaponMastery;
+  if(Array.isArray(d.masteryRewards)) save.masteryRewards=[...new Set([...(save.masteryRewards||[]),...d.masteryRewards.filter(x=>typeof x==='string')])];
   if(typeof d.secretKeypadFails==='number') save.secretKeypadFails=Math.max(0,Math.min(3,Math.floor(d.secretKeypadFails)));
   if(typeof d.secretKeypadDay==='string') save.secretKeypadDay=d.secretKeypadDay;
   if(d.eventKey===save.eventKey){
@@ -1654,6 +1672,35 @@ function renderShop(){
   $('shop-empty').textContent=(shopUI.view==='owned' && !shopUI.q)
     ? 'You only own the Blaster so far — eliminate rivals to earn bombs, then come back and buy something loud.'
     : 'Nothing matches that search. Try a gun name like “sniper” or a finish like “gold”.';
+  renderMastery();
+}
+function ensureWeaponMastery(){
+  if(!save.weaponMastery || typeof save.weaponMastery!=='object' || Array.isArray(save.weaponMastery)) save.weaponMastery={};
+  if(!Array.isArray(save.masteryRewards)) save.masteryRewards=[];
+  WEAPONS.forEach(w=>{ const p=save.weaponMastery[w.id]; if(!p||typeof p!=='object') save.weaponMastery[w.id]={kills:0,headshots:0,wins:0}; else { p.kills=+p.kills||0; p.headshots=+p.headshots||0; p.wins=+p.wins||0; } });
+}
+function renderMastery(){
+  const el=$('weapon-mastery'); if(!el) return; ensureWeaponMastery();
+  const cards=WEAPONS.map(w=>{
+    const p=save.weaponMastery[w.id], next=WEAPON_MILESTONES.find(m=>!save.masteryRewards.includes(`${w.id}:${m.id}`));
+    if(!next) return `<div class="mastery-card"><strong>${esc(w.name)} · COMPLETE</strong><small>All four exclusive prizes earned.</small></div>`;
+    const have=Math.min(next.target,Math.floor(p[next.metric]||0)), pct=Math.round(have/next.target*100);
+    return `<div class="mastery-card"><strong>${esc(w.name)}</strong><small>${esc(next.label)} · exclusive ${esc(next.reward)}</small><div class="bar"><i style="width:${pct}%;background:${cssHex(w.color)}"></i></div><small>${fmt(have)} / ${fmt(next.target)}</small></div>`;
+  }).join('');
+  el.innerHTML=`<div class="mastery-head"><div><div class="mastery-title">Weapon mastery rewards</div><div class="mastery-sub">Every weapon has four difficult milestones. Rewards are earned only through completed matches and are not sold in the store.</div></div><span class="pill legendary">${save.masteryRewards.length} prizes earned</span></div><div class="mastery-grid">${cards}</div>`;
+}
+function commitWeaponMastery(won){
+  if(!G || G.practice) return;
+  ensureWeaponMastery();
+  Object.entries(G.weaponRun||{}).forEach(([wid,run])=>{
+    const p=save.weaponMastery[wid]||(save.weaponMastery[wid]={kills:0,headshots:0,wins:0});
+    p.kills+=Math.max(0,Math.floor(run.kills||0)); p.headshots+=Math.max(0,Math.floor(run.headshots||0));
+  });
+  if(won && G.wep){ const p=save.weaponMastery[G.wep]||(save.weaponMastery[G.wep]={kills:0,headshots:0,wins:0}); p.wins++; }
+  const earned=[];
+  WEAPONS.forEach(w=>{ const p=save.weaponMastery[w.id]; WEAPON_MILESTONES.forEach(m=>{ const key=`${w.id}:${m.id}`; if(!save.masteryRewards.includes(key) && (+p[m.metric]||0)>=m.target){ save.masteryRewards.push(key); earned.push(`${w.name}: ${m.reward}`); } }); });
+  if(earned.length){ persist(); earned.forEach(label=>feed(`🏅 Mastery reward unlocked: <b>${esc(label)}</b>`)); }
+  renderMastery();
 }
 function cosButton(owned,equipped,price,onBuy,onEquip){
   const btn=document.createElement('button');
@@ -3571,6 +3618,7 @@ function interactLobby(){
   const o=lobbyAim(); if(!o) return;
   if(o.userData.lobbyWeapon){ openWeaponModal(o.userData.lobbyWeapon); sfx('buy'); }
   else if(o.userData.lobbyFormat) lobbyPortal(o.userData.lobbyFormat);
+  else if(o.userData.lobbyShop){ document.getElementById('armory').scrollIntoView({behavior:'smooth',block:'start'}); exitExplore(); }
   else if(o.userData.lobbyToy){
     const state=o.userData.lobbyToyState; if(state) state.pulse=1;
     mySay={m:`${o.userData.lobbyToy} activated — cosmetic only`,t:Date.now()};
@@ -3609,11 +3657,17 @@ function startLobbyWorld(){
   });
   lobbyToy('Color spinner',-6.8,4,0xff7a2f); lobbyToy('Light orb',6.8,4,0x35d0ba);
   lobbyToy('Holo button',-6.8,12,0xffd166); lobbyToy('Dance crystal',6.8,12,0x8e6cc0);
-  // Block-built gear shop facade.
-  box(58,4,5,0,2,-35,0x33415f); box(62,1,7,0,5,-35,0x4f638c); box(48,.28,.35,0,5.55,-32.2,0xff7a2f,{deco:true});
+  // Physical armory: a walk-in shop with a small rotating selection. The full
+  // catalog stays in the Armory UI; the plaza only shows four display pieces.
+  box(58,4,1,0,2,-37,0x33415f); box(62,1,7,0,5,-35,0x4f638c); box(2,4,18,-29,2,-28,0x33415f); box(2,4,18,29,2,-28,0x33415f);
+  box(54,.25,18,0,.13,-28,0x202b3c,{solid:true});
+  box(48,.28,.35,0,5.55,-32.2,0xff7a2f,{deco:true});
   [[-25,0xff7a2f],[-15,0xffb35c],[-5,0x35d0ba],[5,0x4fa3d1],[15,0x8e6cc0],[25,0xff8fb2]].forEach(v=>{ box(5,2.1,.35,v[0],1.2,-32.2,v[1],{deco:true}); });
-  const shopSign=lobbyLabel('GEAR SHOP',0xff7a2f); shopSign.position.set(0,6.8,-34.6); shopSign.scale.set(6.4,1.05,1); scene.add(shopSign);
-  WEAPONS.forEach((w,i)=>{ const col=i%7,row=Math.floor(i/7); lobbyWeapon(w.id,-21+col*7,-25+row*5.5); });
+  const shopSign=lobbyLabel('ARMORY',0xff7a2f); shopSign.position.set(0,6.8,-34.6); shopSign.scale.set(6.4,1.05,1); scene.add(shopSign);
+  const displayIds=['blaster','hornet','warhawk','railgun'];
+  displayIds.forEach((wid,i)=>{ const x=-18+i*12; box(3.8,.4,3.8,x,.35,-28,0x2d3b54,{solid:true}); const ring=new THREE.Mesh(new THREE.TorusGeometry(1.55,.07,8,24),new THREE.MeshBasicMaterial({color:WEAPONS.find(w=>w.id===wid).color})); ring.rotation.x=Math.PI/2; ring.position.set(x,.58,-28); scene.add(ring); lobbyWeapon(wid,x,-28); });
+  const shopCounter=box(14,1.1,1.5,0,.55,-21,0x4e3e32,{solid:true}); shopCounter.userData.lobbyShop=true; lobbyInteractables.push(shopCounter);
+  const shopPrompt=lobbyLabel('WALK IN · CLICK A DISPLAY',0xffb35c); shopPrompt.position.set(0,2.3,-20.2); shopPrompt.scale.set(5.2,.75,1); scene.add(shopPrompt);
   const modes=['1v1','2v2','3v3','4v4','5v5','1v1v1','2v2v2']; modes.forEach((m,i)=>lobbyPad(m,-20+(i%5)*10,22+Math.floor(i/5)*8,[0x35d0ba,0x4fa3d1,0xf2c14e,0x8e6cc0,0xff8fb2,0xe07b39,0xb0c34e][i]));
   const modeSign=lobbyLabel('GAME PADS',0x35d0ba); modeSign.position.set(0,6,30); modeSign.scale.set(5.6,1.05,1); scene.add(modeSign);
   // Low-poly decor makes the hub feel lived-in without adding combat obstacles.
@@ -3662,6 +3716,7 @@ function stepLobby(dt){
     if(o && o.userData.lobbyWeapon){ const w=WEAPONS.find(x=>x.id===o.userData.lobbyWeapon); const owned=save.owned.includes(w.id);
       pr.innerHTML=`<b>Click</b> · ${esc(w.name)} · ${save.equipped===w.id?'equipped':owned?'owned — equip':(w.price?`💣 ${fmt(w.price)}`:'free')}`; pr.hidden=false; }
     else if(o && o.userData.lobbyFormat){ pr.innerHTML=`<b>Click</b> · play ${esc(o.userData.lobbyFormat)}${o.userData.lobbyFormat==='1v1'?' vs bots':' online'}`; pr.hidden=false; }
+    else if(o && o.userData.lobbyShop){ pr.innerHTML='<b>Click / E</b> · open the full armory'; pr.hidden=false; }
     else if(o && o.userData.lobbyToy){ pr.innerHTML=`<b>Click / E</b> · ${esc(o.userData.lobbyToy)} · just for fun`; pr.hidden=false; }
     else pr.hidden=true;
     updateTags(); updateBubbles();
@@ -3688,7 +3743,7 @@ function startGame(testId=null,practice=false){
   G={ over:false, mode, practice, wep:startingWeapon, ammo:currentWeaponIdMag(startingWeapon), ammoBy:{}, reserve:Infinity,
       cd:0, reloading:0, hp:100, lastHurt:-99, kills:0, deaths:0, dead:false, deadT:0,
       pos:new THREE.Vector3(def.spawn[0],0,def.spawn[2]), vy:0, onGround:true, mvel:new THREE.Vector3(), slide:null, underground:null, secretDescend:null,
-      bots:[], mapName, def, shake:0, rockets:[], t:0, diff:0, diffTier:0, botLevel,
+      bots:[], weaponRun:{}, mapName, def, shake:0, rockets:[], t:0, diff:0, diffTier:0, botLevel,
       ability:{cooldown:0,speed:0,jumps:0,scope:false},
       baseDiff:Math.min(0.92, 0.18+(botLevel-1)*0.012) };
   lastAttacker=null;
@@ -3939,6 +3994,7 @@ function hurtPlayer(amount,byName,byPeer,head,fromPos){
 }
 function creditKill(victimName,head){
   G.kills++; $('s-you').textContent=G.kills;
+  if(!G.practice){ const run=G.weaponRun[G.wep]||(G.weaponRun[G.wep]={kills:0,headshots:0}); run.kills++; if(head) run.headshots++; }
   if(G.practice){ feed(`Practice hit confirmed on <b>${esc(victimName)}</b> — rewards disabled`); return; }
   ensureEventState(); const einfo=eventInfo();
   const reward=head?HEADSHOT_REWARD:KILL_REWARD;
@@ -3964,7 +4020,7 @@ function endRound(won,winnerName){
     save.level=Math.max(1,1+Math.floor(save.xp/250));
     if(won){ save.bombs+=WIN_BONUS; save.roundsWon=(save.roundsWon||0)+1; save.winStreak=(save.winStreak||0)+1; save.bestWinStreak=Math.max(save.bestWinStreak||0,save.winStreak); if(einfo.active){ save.eventStats.wins++; save.eventStats.bombs+=WIN_BONUS; } }
     else save.winStreak=0;
-    persist(); if(einfo.active) updateEventProgress();
+    commitWeaponMastery(won); persist(); if(einfo.active) updateEventProgress();
   }
   if(inMp()) room.presence({playing:false}).catch(()=>{});
   const online=room && room.kind==='rtdb' && net.code && G.mode==='mp';
