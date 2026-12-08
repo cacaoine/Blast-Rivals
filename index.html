@@ -562,6 +562,11 @@
   .ev-bar,.tasklist div,.search input,.tab,.empty,.modal-option-desc,.settings-note,
   .settings-error,.avatar-view-label,.avatar-studio-controls label,.secret-keypad-card p,
   .secret-keypad-error,.feeditem,.slot,.sub{font-size:15px;}
+  /* Supporting copy is intentionally larger; title styles above remain unchanged. */
+  .lobby-stage-copy,.tag,.hero p,.account-note,.event-copy,.event-task,.mapdesc,
+  .wep-desc,.hint,.modedesc,.cos-desc,.cos-for,.padsetup-card .sub,.gl-share,
+  .mp-sub,.pb-sub,.ev-sub,.modal-option-desc,.settings-note,.secret-keypad-card p,
+  .sub{font-size:18px; line-height:1.5;}
   .header-brand small,.header-user small,.progress-stat small,.gl-team h3,.gl-player .r,
   .event-box h3,.ev-badge,.ev-cat .n,.wep-tag,#wep-label,#reload-note,#ability-note,
   #score-box .goal,#bomb-box small,.slot,.field{font-size:13px;}
@@ -1037,9 +1042,24 @@ const EVENT_TASKS=[
   ...[100,300,600,1000,1500].map((target,i)=>({label:`Deal ${target} damage to rivals`,metric:'damage',target})),
 ];
 function eventDay(year,month){ let h=2166136261; for(const c of `${year}-${month}-golden-cases`){h=Math.imul(h^c.charCodeAt(0),16777619);} return 2+((h>>>0)%27); }
+function eventDateFor(year,month){ return new Date(year,month,eventDay(year,month),0,0,0,0); }
+function goldenCaseSchedule(from=new Date(),count=6){
+  const start=new Date(from.getFullYear(),from.getMonth(),from.getDate(),0,0,0,0), dates=[];
+  let cursor=new Date(start.getFullYear(),start.getMonth(),1,0,0,0,0);
+  while(dates.length<count){
+    const date=eventDateFor(cursor.getFullYear(),cursor.getMonth());
+    if(date>=start) dates.push(date);
+    cursor.setMonth(cursor.getMonth()+1);
+  }
+  return dates;
+}
+function eventDateLabel(date){ return date.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }
 function eventInfo(date=new Date()){
-  const year=date.getFullYear(), month=date.getMonth(), day=eventDay(year,month), today=date.getDate();
-  return {key:`${year}-${String(month+1).padStart(2,'0')}`,day,active:today===day,warning:today===day-1,daysUntil:day-today};
+  const today=new Date(date.getFullYear(),date.getMonth(),date.getDate(),0,0,0,0);
+  const current=eventDateFor(today.getFullYear(),today.getMonth());
+  const active=today.getTime()===current.getTime(), target=active||current>today?current:goldenCaseSchedule(today,2)[0];
+  const daysUntil=Math.round((target-today)/86400000);
+  return {key:`${target.getFullYear()}-${String(target.getMonth()+1).padStart(2,'0')}`,day:target.getDate(),active,warning:daysUntil===1,daysUntil,date:target,schedule:goldenCaseSchedule(today,6)};
 }
 function ensureEventState(){
   const info=eventInfo();
@@ -1078,9 +1098,10 @@ function renderEvent(){
   const completed=save.eventTasks.filter(Boolean).length, available=Math.max(0,save.eventCasesEarned-save.eventCasesOpened);
   const when=info.active?'Today!':info.warning?'Tomorrow':info.daysUntil>0?`in ${info.daysUntil} day${info.daysUntil>1?'s':''}`:'next month';
   const badge=info.active?'today':info.warning?'soon':'';
-  const sub=info.active?"It's on! Finish tasks today — every 5 earns a Golden Case, up to 5 cases."
+  const upcoming=info.schedule.slice(0,3).map(eventDateLabel).join(' · ');
+  const sub=info.active?`It's on! Finish tasks today — every 5 earns a Golden Case, up to 5 cases. Upcoming dates: ${upcoming}.`
            :info.warning?'Starts tomorrow. Rest up — the tasks are tough and only count on the day.'
-           :`One day a month, 25 hard tasks, up to 5 Golden Cases. Next one: ${info.key}-${String(info.day).padStart(2,'0')}.`;
+           :`One day a month, 25 hard tasks, up to 5 Golden Cases. Next one: ${eventDateLabel(info.date)}. Upcoming dates: ${upcoming}.`;
   const cases=[0,1,2,3,4].map(i=>`<span class="case ${i<save.eventCasesOpened?'opened':i<save.eventCasesEarned?'earned':''}" title="${i<save.eventCasesOpened?'Opened':i<save.eventCasesEarned?'Ready to open':'Locked'}">${i<save.eventCasesOpened?'📭':'🎁'}</span>`).join('');
   const cats=Object.keys(EVENT_METRICS).map(m=>{
     const tasks=EVENT_TASKS.map((t,i)=>({...t,i})).filter(t=>t.metric===m);
@@ -1102,6 +1123,11 @@ function renderEvent(){
   const b=$('open-case'); if(b) b.onclick=openGoldenCase;
 }
 ensureEventState();
+let eventClockTimer=setInterval(()=>{
+  const previousKey=save.eventKey;
+  ensureEventState();
+  if(previousKey!==save.eventKey || $('event-panel')) renderEvent();
+},60000);
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function cssHex(n){ return '#'+n.toString(16).padStart(6,'0'); }
 
