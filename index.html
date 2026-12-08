@@ -1772,11 +1772,16 @@ function box(w,h,d,x,y,z,color,opts={}){
   m.position.set(x,y,z);
   if(opts.rotY) m.rotation.y=opts.rotY;
   scene.add(m);
-  if((!opts.deco || opts.solid) && !opts.rotY){
-    colliders.push({minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2,
-      jumpable:!!opts.jumpable || (h<=3 && w>=1.4 && d>=1.4), underground:!!opts.underground});
+  if(!opts.deco || opts.solid){
+    // Rotated cover still needs a broad, conservative collision footprint.
+    // The old path skipped its collider entirely, which let players walk
+    // through angled props on several arenas.
+    const c=Math.abs(Math.cos(opts.rotY||0)), s=Math.abs(Math.sin(opts.rotY||0));
+    const rw=w*c+d*s, rd=w*s+d*c;
+    colliders.push({minX:x-rw/2,maxX:x+rw/2,minY:y-h/2,maxY:y+h/2,minZ:z-rd/2,maxZ:z+rd/2,
+      jumpable:!!opts.jumpable || (h<=3 && rw>=1.4 && rd>=1.4), underground:!!opts.underground});
     solidMeshes.push(m);
-  } else if(!opts.deco && opts.rotY){ solidMeshes.push(m); }
+  }
   return m;
 }
 function cyl(r,h,x,y,z,color,deco){
@@ -2320,7 +2325,7 @@ const BUILDERS={
       const ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,0.25,8,18), new THREE.MeshLambertMaterial({color:0x8a7a5a}));
       ring.rotation.x=Math.PI/2; ring.position.set(p[0]+2.4,0.25,p[1]+1); scene.add(ring); });
     // crane silhouette
-    box(2,18,2, 40,9,-40, 0x2c2620,{deco:true}); box(20,1.4,1.6, 32,17,-40, 0x2c2620,{deco:true});
+    box(2,18,2, 40,9,-40, 0x2c2620,{solid:true}); box(20,1.4,1.6, 32,17,-40, 0x2c2620,{solid:true});
     glowBox(0.4,0.4,0.4, 40,18.4,-40, 0xff4757); // aviation light
     ambientPts(60,0x9fc4e8,0.16,{fall:0.1,drift:0.5,opacity:0.35}); // sea mist
     return {spawn:[0,0,38], bots:[[-34,0,-34],[34,0,-30],[-34,0,30],[34,0,30]]};
@@ -2354,7 +2359,7 @@ const BUILDERS={
       const sx=Math.sign(t[0]), sz=Math.sign(t[1]);
       cyl(2.2,10, t[0],5,t[1], t[2]);
       box(7,0.6,7, t[0],10.3,t[1], t[2]);            // solid platform — you can stand up here
-      box(7,2.2,0.4, t[0],11.6,t[1]+3.3, t[2], {deco:true});
+      box(7,2.2,0.4, t[0],11.6,t[1]+3.3, t[2], {solid:true});
       // ride it: jump pad up to the deck, slide gate whooshes you down the tube
       jumpPad(t[0]-sx*5.5, t[1]-sz*5.5, 23, [t[0],t[1]]);
       ladder(t[0]-sx*3.75, t[1], 0, 10.6, t[0], t[1], 0xfff3f6);   // climb up the deck's inner face
@@ -2409,7 +2414,7 @@ const BUILDERS={
     for(let i=0;i<8;i++) cyl(0.06,1.6, -12+i*3.4, 9.6, -8.8, 0x6b4a2f, true);
     // steel girders
     box(1,10,1, -30,5,-30, 0xc3691f); box(1,10,1, -22,5,-30, 0xc3691f); box(10,1,1, -26,10,-30, 0xc3691f);
-    box(1,7,1, 26,3.5,-26, 0xc3691f); box(14,1,1, 26,7.4,-26, 0xc3691f,{deco:true});
+    box(1,7,1, 26,3.5,-26, 0xc3691f); box(14,1,1, 26,7.4,-26, 0xc3691f,{solid:true});
     // scaffolding with plank deck
     [[20,14],[26,14],[20,22],[26,22]].forEach(p=>cyl(0.3,7,p[0],3.5,p[1],0x8a8f96));
     box(9,0.5,11, 23,7.2,18, 0x6b5f4e);
@@ -2428,7 +2433,7 @@ const BUILDERS={
     box(5,1.6,5, -20,0.8,14, 0xb0a48e); box(4,1.2,4, -26,0.6,20, 0x8f8878);
     [[18,-8],[19.5,-6.5]].forEach((p,i)=>{ const m=box(1.4,0.6,2.2,p[0],0.3+i*0.6,p[1],0xcdc4ae); m.rotation.y=i*0.5; });
     // tower crane with slowly swinging hook
-    box(2.2,16,2.2, 36,8,36, 0xc3691f,{deco:true}); box(18,1.4,1.8, 27,16.7,36, 0xc3691f,{deco:true});
+    box(2.2,16,2.2, 36,8,36, 0xc3691f,{solid:true}); box(18,1.4,1.8, 27,16.7,36, 0xc3691f,{solid:true});
     const hook=box(1.4,1.4,1.4, 22,10,36, 0x555a61,{deco:true});
     const cable=box(0.12,6,0.12, 22,13.7,36, 0x2b2b2b,{deco:true});
     mapAnims.push((dt,t)=>{ const sw=Math.sin(t*0.5)*3; hook.position.x=22+sw; cable.position.x=22+sw; cable.rotation.z=-sw*0.05; });
