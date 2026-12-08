@@ -1120,11 +1120,11 @@ const EVENT_LOOT=[
   {kind:'other',id:'bombs-150',name:'150 Bombs',chance:26},
 ];
 const EVENT_TASKS=[
-  ...[10,25,45,70,100].map((target,i)=>({label:`Eliminate ${target} rivals`,metric:'kills',target})),
-  ...[3,8,15,25,40].map((target,i)=>({label:`Land ${target} headshots`,metric:'headshots',target})),
-  ...[1,2,4,7,10].map((target,i)=>({label:`Win ${target} rounds`,metric:'wins',target})),
-  ...[300,900,1800,3000,5000].map((target,i)=>({label:`Earn ${target} event bombs`,metric:'bombs',target})),
-  ...[100,300,600,1000,1500].map((target,i)=>({label:`Deal ${target} damage to rivals`,metric:'damage',target})),
+  ...[25,60,120,220,400].map((target,i)=>({label:`Eliminate ${target} rivals`,metric:'kills',target})),
+  ...[8,20,40,75,120].map((target,i)=>({label:`Land ${target} headshots`,metric:'headshots',target})),
+  ...[2,5,10,18,30].map((target,i)=>({label:`Win ${target} rounds`,metric:'wins',target})),
+  ...[800,2500,6000,12000,25000].map((target,i)=>({label:`Earn ${target} event bombs`,metric:'bombs',target})),
+  ...[300,900,2000,4000,8000].map((target,i)=>({label:`Deal ${target} damage to rivals`,metric:'damage',target})),
 ];
 // Launch the current cycle today; later dates continue on the monthly / +7-day cadence.
 const GOLDEN_CASE_ANCHOR=new Date(2026,11,7,0,0,0,0);
