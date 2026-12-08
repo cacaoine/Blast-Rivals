@@ -1949,19 +1949,18 @@ function addSecretBunker(x,z){
     const point=new THREE.PointLight(p[2],.35,12); point.position.set(p[0],-.7,p[1]); scene.add(point);
     mapAnims.push((dt,t)=>{ lamp.material.opacity=.6+Math.abs(Math.sin(t*2+p[0]))*.35; lamp.material.transparent=true; });
   });
-  // Disguised as a weathered maintenance junction box: the access control is
-  // functional, but its silhouette and colors blend into the bunker props.
-  const keypad=box(.76,1.18,.24,entryX,.64,entryZ,0x6f5236,{solid:true});
+  // Disguised as an ordinary supply crate: the access control is functional,
+  // but its silhouette, wood tone, and hardware match nearby map props.
+  const keypad=box(1.35,1.35,1.35,entryX,.675,entryZ,0x6f5236,{solid:true});
   keypad.userData.secretKeypad=true; zone.keypad=keypad;
-  box(.56,.73,.035,entryX,.68,entryZ-.145,0x3b4140,{deco:true});
-  for(let row=0;row<4;row++) box(.34,.035,.018,entryX,.45+row*.15,entryZ-.17,0x60645a,{deco:true});
-  [[-.27,-.43],[.27,-.43],[-.27,.43],[.27,.43]].forEach(([sx,sy])=>{
-    const bolt=glowBox(.045,.045,.02,entryX+sx,.64+sy,entryZ-.18,0x8a6a42);
-    bolt.material.opacity=.42; bolt.material.transparent=true;
+  box(.1,1.18,.1,entryX-.55,.675,entryZ-.7,0x2b2119,{deco:true});
+  box(.1,1.18,.1,entryX+.55,.675,entryZ-.7,0x2b2119,{deco:true});
+  box(1.04,.09,.035,entryX,.68,entryZ-.7,0x2b2119,{deco:true});
+  box(.7,.045,.025,entryX,.68,entryZ-.725,0x514638,{deco:true});
+  [[-.53,-.53],[.53,-.53],[-.53,.53],[.53,.53]].forEach(([sx,sz])=>{
+    const bolt=glowBox(.06,.06,.03,entryX+sx*.9,.68,entryZ+sz*.9,0x8a6a42);
+    bolt.material.opacity=.3; bolt.material.transparent=true;
   });
-  const keypadStatus=glowBox(.07,.07,.025,entryX,.98,entryZ-.18,0x7c8b62);
-  keypadStatus.material.opacity=.28; keypadStatus.material.transparent=true;
-  mapAnims.push((dt,t)=>{ keypadStatus.material.opacity=.18+Math.abs(Math.sin(t*1.4))*.16; });
   // Props conceal the access point; there is no visible hatch or opening.
   box(1.4,1.5,1.4,entryX-1.8,.75,entryZ+1.1,0x6f5236);
   box(1.25,1.9,1.25,entryX+2.2,.95,entryZ+.5,0x8a6a42);
