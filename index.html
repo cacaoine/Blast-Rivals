@@ -393,6 +393,19 @@
   .ev-cat.done .bar i{background:var(--own);}
   .ev-cat .n{font-size:10.5px; color:var(--dim);}
   .ev-cat.done .n{color:var(--own);}
+  .case-reveal{position:fixed; inset:0; z-index:70; display:none; place-items:center; padding:18px; background:rgba(7,10,16,.86); backdrop-filter:blur(8px);}
+  .case-reveal.open{display:grid;}
+  .case-reveal-card{width:min(500px,100%); text-align:center; padding:28px 22px; border:1px solid rgba(255,209,102,.6); border-radius:20px; background:radial-gradient(circle at 50% 0%,rgba(255,209,102,.2),rgba(26,33,48,.98) 65%); box-shadow:0 0 70px rgba(255,174,48,.22),0 24px 90px rgba(0,0,0,.7);}
+  .case-reveal-icon{font-size:66px; filter:drop-shadow(0 0 18px rgba(255,209,102,.75)); animation:caseFloat 1.15s ease-in-out infinite;}
+  .case-reveal-card.rolling .case-reveal-icon{animation:caseSpin .45s linear infinite;}
+  @keyframes caseFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(3deg)}}
+  @keyframes caseSpin{to{transform:rotate(360deg) scale(1.08)}}
+  .case-reveal-kicker{color:var(--gold); font-family:'Russo One',Rubik,sans-serif; letter-spacing:2px; text-transform:uppercase; font-size:13px;}
+  .case-reveal-title{font-family:'Cherry Cream Soda',cursive; font-size:29px; color:var(--text); margin-top:7px;}
+  .case-reveal-reward{min-height:34px; margin:17px 0 8px; color:var(--accent2); font-size:23px; font-weight:700;}
+  .case-reveal-note{color:var(--dim); font-size:13px; line-height:1.45;}
+  .case-reveal-card .primary-btn{margin-top:16px;}
+  @media (prefers-reduced-motion:reduce){ .case-reveal-icon,.case-reveal-card.rolling .case-reveal-icon{animation:none;} }
   details.ev-more{font-size:12px; color:var(--dim);}
   details.ev-more summary{cursor:pointer; color:var(--accent2); font-weight:500; list-style:none; display:inline-flex; align-items:center; gap:6px;}
   details.ev-more summary::-webkit-details-marker{display:none;}
@@ -737,6 +750,16 @@
     <div class="modal-options" id="weapon-modal-skins"></div>
     <div class="modal-section-title">Weapon-specific wraps</div>
     <div class="modal-options" id="weapon-modal-wraps"></div>
+  </div>
+</div>
+<div class="case-reveal" id="case-reveal" role="dialog" aria-modal="true" aria-labelledby="case-reveal-title">
+  <div class="case-reveal-card rolling" id="case-reveal-card">
+    <div class="case-reveal-icon" id="case-reveal-icon">🎁</div>
+    <div class="case-reveal-kicker">Golden Case unlocked</div>
+    <div class="case-reveal-title" id="case-reveal-title">Rolling your reward…</div>
+    <div class="case-reveal-reward" id="case-reveal-reward">✨ Mystery reward ✨</div>
+    <div class="case-reveal-note" id="case-reveal-note">The case is opening. Your reward will be added when the reveal finishes.</div>
+    <button class="primary-btn" id="case-reveal-close" type="button" hidden>Continue</button>
   </div>
 </div>
 <div class="contracts-modal" id="contracts-modal" role="dialog" aria-modal="true" aria-labelledby="contracts-title">
@@ -1140,20 +1163,33 @@ function updateEventProgress(){
   save.eventCasesEarned=Math.min(5,Math.floor(completed/5));
   persist(); renderEvent();
 }
-function openGoldenCase(){
-  ensureEventState(); const info=eventInfo();
-  if(!info.active || save.eventCasesOpened>=save.eventCasesEarned || save.eventCasesOpened>=5) return;
-  save.eventCasesOpened++;
-  const roll=Math.random()*100; let cursor=0, reward=EVENT_LOOT[EVENT_LOOT.length-1];
-  for(const item of EVENT_LOOT){ cursor+=item.chance; if(roll<cursor){reward=item;break;} }
+let goldenCaseOpening=false;
+function grantGoldenCaseReward(reward){
   if(reward.kind==='weapon'){ if(!save.owned.includes(reward.id)) save.owned.push(reward.id); else save.bombs+=500; }
   else if(reward.kind==='skin'){ if(!save.ownedSkins.includes(reward.id)) save.ownedSkins.push(reward.id); else save.bombs+=400; }
   else if(reward.kind==='wrap'){ if(!save.ownedWraps.includes(reward.id)) save.ownedWraps.push(reward.id); else save.bombs+=300; }
   else if(reward.id==='xp-500'){ save.xp=(save.xp||0)+500; save.level=Math.max(1,1+Math.floor(save.xp/250)); }
   else save.bombs+=Number(reward.id.split('-')[1]||0);
-  persist(); refreshLobbyFromSave(); renderEvent(); sfx('buy');
-  feed(`🌟 Golden case opened: <b>${esc(reward.name)}</b>`);
 }
+function openGoldenCase(){
+  ensureEventState(); const info=eventInfo();
+  if(goldenCaseOpening || !info.active || save.eventCasesOpened>=save.eventCasesEarned || save.eventCasesOpened>=5) return;
+  goldenCaseOpening=true; save.eventCasesOpened++;
+  const roll=Math.random()*100; let cursor=0, reward=EVENT_LOOT[EVENT_LOOT.length-1];
+  for(const item of EVENT_LOOT){ cursor+=item.chance; if(roll<cursor){reward=item;break;} }
+  const modal=$('case-reveal'), card=$('case-reveal-card');
+  modal.classList.add('open'); card.classList.add('rolling');
+  $('case-reveal-title').textContent='Rolling your reward…'; $('case-reveal-reward').textContent='✨ Mystery reward ✨'; $('case-reveal-note').textContent='The case is opening. Your reward will be added when the reveal finishes.'; $('case-reveal-close').hidden=true;
+  const suspense=['💫','⚡','🌟','🎁','💎']; let tick=0;
+  const reel=setInterval(()=>{ $('case-reveal-icon').textContent=suspense[tick++%suspense.length]; },120);
+  setTimeout(()=>{
+    clearInterval(reel); card.classList.remove('rolling'); $('case-reveal-icon').textContent=reward.kind==='weapon'?'🔫':reward.kind==='skin'?'🎨':reward.kind==='wrap'?'✨':'💣';
+    $('case-reveal-title').textContent='You got…'; $('case-reveal-reward').textContent=reward.name; $('case-reveal-note').textContent='Your reward has been added to your account.'; $('case-reveal-close').hidden=false;
+    grantGoldenCaseReward(reward); persist(); refreshLobbyFromSave(); renderEvent(); sfx('buy'); feed(`🌟 Golden case opened: <b>${esc(reward.name)}</b>`); goldenCaseOpening=false;
+  },1800);
+}
+function closeGoldenCaseReveal(){ $('case-reveal').classList.remove('open'); }
+$('case-reveal-close').onclick=closeGoldenCaseReveal;
 const EVENT_METRICS={kills:{icon:'💥',label:'Eliminations'},headshots:{icon:'🎯',label:'Headshots'},wins:{icon:'🏆',label:'Round wins'},bombs:{icon:'💣',label:'Bombs earned'},damage:{icon:'⚔️',label:'Damage dealt'}};
 function rarity(ch){ return ch<1?'legendary':ch<5?'epic':ch<15?'rare':'common'; }
 function renderEvent(){
