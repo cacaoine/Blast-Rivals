@@ -881,10 +881,10 @@ const WEAPONS = [
 const DEFAULT_WEAPON_COLORS=[0x3b82c4,0xd49a2a,0xb24c3f,0x7d5ab5,0x3d82a8,0x3b9b70,0xd36b2f,0x3ab9c9];
 WEAPONS.forEach((w,i)=>{ if(!Number.isFinite(w.color)||w.color===0xffffff) w.color=DEFAULT_WEAPON_COLORS[i%DEFAULT_WEAPON_COLORS.length]; w.defaultColor=w.color; });
 const WEAPON_MILESTONES=[
-  {id:'marksman',metric:'kills',target:75,label:'75 eliminations',reward:'Marksman badge'},
-  {id:'veteran',metric:'kills',target:250,label:'250 eliminations',reward:'Veteran badge'},
-  {id:'precision',metric:'headshots',target:60,label:'60 headshots',reward:'Precision badge'},
-  {id:'champion',metric:'wins',target:25,label:'25 match wins',reward:'Champion title'}
+  {id:'marksman',metric:'kills',target:100,label:'100 eliminations',reward:'Marksman badge'},
+  {id:'veteran',metric:'kills',target:400,label:'400 eliminations',reward:'Veteran badge'},
+  {id:'precision',metric:'headshots',target:150,label:'150 headshots',reward:'Precision badge'},
+  {id:'champion',metric:'wins',target:50,label:'50 match wins',reward:'Champion title'}
 ];
 const ABILITY_INFO={
   scope:{name:'Scope In/Out',key:'F'},
