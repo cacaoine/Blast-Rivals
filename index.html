@@ -768,8 +768,8 @@
 <div class="contracts-modal" id="contracts-modal" role="dialog" aria-modal="true" aria-labelledby="contracts-title">
   <div class="contracts-card">
     <div class="weapon-modal-head">
-      <div><div class="weapon-modal-title" id="contracts-title">Weapon contracts</div><div class="weapon-modal-sub" id="contracts-sub"></div></div>
-      <button class="modal-close" id="contracts-close" type="button" aria-label="Close contracts">✕</button>
+      <div><div class="weapon-modal-title" id="contracts-title">Weapon bananas</div><div class="weapon-modal-sub" id="contracts-sub"></div></div>
+      <button class="modal-close" id="contracts-close" type="button" aria-label="Close bananas">✕</button>
     </div>
     <div class="contracts-list" id="contracts-list"></div>
   </div>
@@ -1747,7 +1747,7 @@ function renderShop(){
     card.appendChild(btn);
     const test=document.createElement('button'); test.className='wbtn test'; test.textContent=owned?'PRACTICE RANGE':'TRY IT FREE'; test.onclick=()=>startGame(w.id,true); card.appendChild(test);
     const customize=document.createElement('button'); customize.className='wbtn customize-btn'; customize.textContent='CUSTOMIZE'; customize.onclick=()=>openWeaponModal(w.id); card.appendChild(customize);
-    const contracts=document.createElement('button'); contracts.className='wbtn contract-launch'; contracts.textContent='CONTRACTS'; contracts.setAttribute('aria-label',`Open ${w.name} contracts`); contracts.onclick=()=>openWeaponContracts(w.id); card.appendChild(contracts);
+    const contracts=document.createElement('button'); contracts.className='wbtn contract-launch'; contracts.textContent='BANANAS'; contracts.setAttribute('aria-label',`Open ${w.name} bananas`); contracts.onclick=()=>openWeaponContracts(w.id); card.appendChild(contracts);
     $('shop').appendChild(card);
   });
   const nothing=list.length===0;
@@ -1766,13 +1766,13 @@ function ensureWeaponMastery(){
 function renderMastery(){
   const el=$('weapon-mastery'); if(!el) return; ensureWeaponMastery();
   const earned=save.weaponContractRewards.length;
-  el.innerHTML=`<div class="mastery-head"><div><div class="mastery-title">Weapon contracts</div><div class="mastery-sub">${TOTAL_CONTRACTS} escalating, weapon-specific bonuses. Press <b>CONTRACTS</b> on a weapon to view only that weapon's ladder. Progress counts after completed matches.</div></div><span class="pill legendary">${earned} / ${TOTAL_CONTRACTS} prizes earned</span></div>`;
+  el.innerHTML=`<div class="mastery-head"><div><div class="mastery-title">Weapon bananas</div><div class="mastery-sub">${TOTAL_CONTRACTS} escalating, weapon-specific bonuses. Press <b>BANANAS</b> on a weapon to view only that weapon's ladder. Progress counts after completed matches.</div></div><span class="pill legendary">${earned} / ${TOTAL_CONTRACTS} prizes earned</span></div>`;
 }
 function contractKey(wid,id){ return `${wid}:${id}`; }
 function renderWeaponContracts(wid){
   const w=WEAPONS.find(x=>x.id===wid), list=WEAPON_CONTRACTS[wid]||[], p=save.weaponMastery[wid]||{};
-  $('contracts-title').textContent=`${w?w.name:'Weapon'} contracts`;
-  $('contracts-sub').textContent=`${list.length} contracts · rewards are earned only after completed matches · ${save.weaponContractRewards.filter(k=>k.startsWith(`${wid}:`)).length}/${list.length} complete`;
+  $('contracts-title').textContent=`${w?w.name:'Weapon'} bananas`;
+  $('contracts-sub').textContent=`${list.length} bananas · rewards are earned only after completed matches · ${save.weaponContractRewards.filter(k=>k.startsWith(`${wid}:`)).length}/${list.length} complete`;
   $('contracts-list').innerHTML=list.map(c=>{
     const value=Math.floor(p[c.metric]||0), done=save.weaponContractRewards.includes(contractKey(wid,c.id)), pct=Math.min(100,Math.round(value/c.target*100));
     return `<div class="contract-row ${done?'done':''}"><div><strong>${c.tier}. ${esc(c.label)}</strong><small>Exclusive reward: ${esc(c.reward)}</small></div><div class="contract-progress">${done?'COMPLETE':`${fmt(Math.min(value,c.target))} / ${fmt(c.target)}`}<div class="bar"><i style="width:${done?100:pct}%;background:${cssHex(w.color)}"></i></div></div></div>`;
