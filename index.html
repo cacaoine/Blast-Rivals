@@ -605,6 +605,7 @@
       <div class="avatar-preview-shell"><canvas id="avatar-preview-canvas"></canvas><div class="avatar-view-label" id="avatar-view-label">FRONT VIEW · DRAG TO ROTATE</div></div>
       <div class="avatar-studio-controls">
         <label>Avatar item<select id="settings-avatar-item"></select></label>
+        <label>Item color<input id="settings-avatar-item-color" type="color" value="#ffd166"></label>
         <div class="avatar-views"><button type="button" data-avatar-view="front" class="sel">Front</button><button type="button" data-avatar-view="left">Left</button><button type="button" data-avatar-view="back">Back</button><button type="button" data-avatar-view="right">Right</button></div>
         <div class="settings-note">Drag the preview or choose a view to inspect your 3D avatar.</div>
       </div>
@@ -1000,12 +1001,18 @@ const AVATAR_ITEMS=[
   {id:'crown',name:'Neon crown'},
   {id:'halo',name:'Holo halo'},
   {id:'antenna',name:'Signal antenna'},
-  {id:'backpack',name:'Rival pack'}
+  {id:'backpack',name:'Rival pack'},
+  {id:'horns',name:'Energy horns'},
+  {id:'visor',name:'Color visor'},
+  {id:'scarf',name:'Rival scarf'},
+  {id:'drone',name:'Orbit drone'},
+  {id:'wings',name:'Holo wings'},
+  {id:'utility',name:'Utility belt'}
 ];
 
 /* ================= SAVE ================= */
 function defaults(){
-  return {bombs:150, owned:['blaster'], equipped:'blaster', map:'arena', mode:'solo', matchFormat:'1v1', botLevel:1, winStreak:0, bestWinStreak:0, avatarColor:'#4fa3d1', avatarItem:'none', secretKeypadFails:0, secretKeypadDay:'',
+  return {bombs:150, owned:['blaster'], equipped:'blaster', map:'arena', mode:'solo', matchFormat:'1v1', botLevel:1, winStreak:0, bestWinStreak:0, avatarColor:'#4fa3d1', avatarItem:'none', avatarItemColor:'#ffd166', secretKeypadFails:0, secretKeypadDay:'',
           name:'RIVAL-'+Math.floor(1000+Math.random()*9000),
           ownedSkins:[], skins:{}, ownedWraps:[], wrap:{}, roundsWon:0, level:1, xp:0, totalKills:0, headshots:0,
           eventKey:'', eventCasesEarned:0, eventCasesOpened:0, eventTasks:[], eventStats:{kills:0,headshots:0,wins:0,bombs:0,damage:0}, updatedAt:0};
@@ -1169,7 +1176,7 @@ function genCode(){
 function profileBody(){
   return {bombs:save.bombs, owned:save.owned, equipped:save.equipped, ownedSkins:save.ownedSkins,
     skins:save.skins, ownedWraps:save.ownedWraps, wrap:save.wrap, name:save.name,
-    roundsWon:save.roundsWon||0, level:save.level||1, xp:save.xp||0, totalKills:save.totalKills||0, headshots:save.headshots||0, matchFormat:save.matchFormat||'1v1', botLevel:save.botLevel||save.level||1, winStreak:save.winStreak||0, bestWinStreak:save.bestWinStreak||0, avatarColor:save.avatarColor||'#4fa3d1', avatarItem:save.avatarItem||'none', secretKeypadFails:save.secretKeypadFails||0, secretKeypadDay:save.secretKeypadDay||'',
+    roundsWon:save.roundsWon||0, level:save.level||1, xp:save.xp||0, totalKills:save.totalKills||0, headshots:save.headshots||0, matchFormat:save.matchFormat||'1v1', botLevel:save.botLevel||save.level||1, winStreak:save.winStreak||0, bestWinStreak:save.bestWinStreak||0, avatarColor:save.avatarColor||'#4fa3d1', avatarItem:save.avatarItem||'none', avatarItemColor:save.avatarItemColor||'#ffd166', secretKeypadFails:save.secretKeypadFails||0, secretKeypadDay:save.secretKeypadDay||'',
     eventKey:save.eventKey, eventCasesEarned:save.eventCasesEarned||0, eventCasesOpened:save.eventCasesOpened||0, eventTasks:save.eventTasks||[], eventStats:save.eventStats||{}, map:save.map, mode:save.mode, updatedAt:Date.now()};
 }
 function mergeProfile(d){
@@ -1188,6 +1195,7 @@ function mergeProfile(d){
   if(typeof d.bestWinStreak==='number') save.bestWinStreak=Math.max(save.bestWinStreak||0, Math.floor(d.bestWinStreak));
   if(typeof d.avatarColor==='string' && /^#[0-9a-f]{6}$/i.test(d.avatarColor)) save.avatarColor=d.avatarColor;
   if(typeof d.avatarItem==='string' && AVATAR_ITEMS.some(x=>x.id===d.avatarItem)) save.avatarItem=d.avatarItem;
+  if(typeof d.avatarItemColor==='string' && /^#[0-9a-f]{6}$/i.test(d.avatarItemColor)) save.avatarItemColor=d.avatarItemColor;
   if(typeof d.secretKeypadFails==='number') save.secretKeypadFails=Math.max(0,Math.min(3,Math.floor(d.secretKeypadFails)));
   if(typeof d.secretKeypadDay==='string') save.secretKeypadDay=d.secretKeypadDay;
   if(d.eventKey===save.eventKey){
@@ -1319,6 +1327,7 @@ async function fbOnUser(user){
 let guest=false, authMode='login';
 function authForm(){ return {u:($('auth-user').value||'').trim().toLowerCase(), p:$('auth-pass').value||''}; }
 function avatarColor(value=save.avatarColor){ return /^#[0-9a-f]{6}$/i.test(String(value||''))?String(value):'#4fa3d1'; }
+function avatarItemColor(value=save.avatarItemColor){ return /^#[0-9a-f]{6}$/i.test(String(value||''))?String(value):'#ffd166'; }
 function avatarItem(value=save.avatarItem){ return AVATAR_ITEMS.some(x=>x.id===value)?value:'none'; }
 function currentUsername(){
   return acctState==='fb-in'?fbUsername:(acctState==='nodb'&&localUser)?localUser:save.name;
@@ -1348,7 +1357,7 @@ function updateAvatarPreview(){
   if(!avatarPreview.renderer) return;
   const canvas=$('avatar-preview-canvas'); resizeAvatarPreview();
   if(avatarPreview.rig) avatarPreview.scene.remove(avatarPreview.rig);
-  avatarPreview.rig=makeRig(avatarColor($('settings-avatar-color').value),avatarItem($('settings-avatar-item').value),avatarPreview.scene);
+  avatarPreview.rig=makeRig(avatarColor($('settings-avatar-color').value),avatarItem($('settings-avatar-item').value),avatarPreview.scene,avatarItemColor($('settings-avatar-item-color').value));
   avatarPreview.rig.position.y=0; avatarPreview.rig.rotation.y=avatarPreview.angle;
   canvas.closest('.avatar-preview-shell').style.setProperty('--avatar-color',avatarColor($('settings-avatar-color').value));
 }
@@ -1370,6 +1379,7 @@ function openSettings(){
   $('settings-username').value=currentUsername();
   $('settings-password').value='';
   $('settings-avatar-color').value=avatarColor();
+  $('settings-avatar-item-color').value=avatarItemColor();
   itemSelect.value=avatarItem(); updateAvatarPreview(); setAvatarPreviewView('front');
   $('settings-error').textContent='';
   $('settings-note').textContent=acctState==='fb-in'?'Firebase keeps usernames unique. A password change may ask you to sign in again.':acctState==='nodb'&&localUser?'Usernames are unique on this device.':'Guest settings change your local call sign; create an account to reserve a unique username.';
@@ -1379,7 +1389,7 @@ function closeSettings(){ $('settings-modal').classList.remove('open'); }
 async function saveSettings(){
   const username=($('settings-username').value||'').trim().toLowerCase();
   const password=$('settings-password').value||'';
-  const color=avatarColor($('settings-avatar-color').value), item=avatarItem($('settings-avatar-item').value);
+  const color=avatarColor($('settings-avatar-color').value), item=avatarItem($('settings-avatar-item').value), itemColor=avatarItemColor($('settings-avatar-item-color').value);
   if(!/^[a-z0-9_-]{3,16}$/.test(username)){ $('settings-error').textContent='Username must be 3–16 letters, numbers, underscores, or hyphens.'; return; }
   if(password && password.length<6){ $('settings-error').textContent='New password must be at least 6 characters.'; return; }
   const old=currentUsername().toLowerCase();
@@ -1402,7 +1412,7 @@ async function saveSettings(){
       save.name=username.toUpperCase().slice(0,14);
       if(password) $('settings-note').textContent='Password changes require a local or Firebase account.';
     }
-    save.avatarColor=color; save.avatarItem=item; persist(); refreshLobbyFromSave(); renderAcct(); refreshLobbyAvatar(); publishLobbyPresence(); closeSettings(); sfx('buy');
+    save.avatarColor=color; save.avatarItem=item; save.avatarItemColor=itemColor; persist(); refreshLobbyFromSave(); renderAcct(); refreshLobbyAvatar(); publishLobbyPresence(); closeSettings(); sfx('buy');
   }catch(e){
     $('settings-error').textContent=fbFriendly(e);
   }
@@ -1411,6 +1421,7 @@ $('settings-close').onclick=closeSettings; $('settings-cancel').onclick=closeSet
 $('settings-modal').addEventListener('click',e=>{ if(e.target.id==='settings-modal') closeSettings(); });
 $('settings-avatar-color').addEventListener('input',updateAvatarPreview);
 $('settings-avatar-item').addEventListener('change',updateAvatarPreview);
+$('settings-avatar-item-color').addEventListener('input',updateAvatarPreview);
 document.querySelectorAll('[data-avatar-view]').forEach(b=>b.onclick=()=>setAvatarPreviewView(b.dataset.avatarView));
 addEventListener('resize',resizeAvatarPreview);
 $('secret-keypad-cancel').onclick=closeSecretKeypad;
@@ -2618,9 +2629,10 @@ BUILDERS.caverns=function(){
 };
 
 /* ================= CHARACTER RIG (bots + remote players) ================= */
-function makeRig(color,item='none',targetScene=scene){
+function makeRig(color,item='none',targetScene=scene,itemColor=color){
   const g=new THREE.Group();
   const darker=new THREE.Color(color).multiplyScalar(0.72).getHex();
+  const accessory=avatarItemColor(itemColor);
   const body=new THREE.Mesh(new THREE.BoxGeometry(0.9,1.15,0.55), new THREE.MeshLambertMaterial({color})); body.position.y=1.05; body.name='body';
   const head=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.62,0.62), new THREE.MeshLambertMaterial({color:0xf1c6a0})); head.position.y=1.95; head.name='head';
   const visor=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.18,0.1), new THREE.MeshLambertMaterial({color:0x22303f})); visor.position.set(0,1.98,0.32); visor.name='head';
@@ -2633,18 +2645,33 @@ function makeRig(color,item='none',targetScene=scene){
   flash.position.set(0.58,1.3,1.0); flash.visible=false; flash.raycast=function(){};
   g.add(body,head,visor,legL,legR,armL,armR,gun,flash);
   if(item==='crown'){
-    const crown=new THREE.Mesh(new THREE.ConeGeometry(.42,.42,5),new THREE.MeshLambertMaterial({color:0xffd166,emissive:0x7a4f00,emissiveIntensity:.25}));
+    const crown=new THREE.Mesh(new THREE.ConeGeometry(.42,.42,5),new THREE.MeshLambertMaterial({color:accessory,emissive:new THREE.Color(accessory).multiplyScalar(.32).getHex(),emissiveIntensity:.25}));
     crown.position.set(0,2.48,0); g.add(crown);
   } else if(item==='halo'){
-    const halo=new THREE.Mesh(new THREE.TorusGeometry(.46,.07,8,24),new THREE.MeshBasicMaterial({color:0x35d0ba}));
+    const halo=new THREE.Mesh(new THREE.TorusGeometry(.46,.07,8,24),new THREE.MeshBasicMaterial({color:accessory}));
     halo.rotation.x=Math.PI/2; halo.position.set(0,2.42,0); g.add(halo);
   } else if(item==='antenna'){
     const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.5,8),new THREE.MeshLambertMaterial({color:0x9aa8bd}));
-    stem.position.set(0,2.5,0); const tip=new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),new THREE.MeshBasicMaterial({color:0xff4757}));
+    stem.position.set(0,2.5,0); const tip=new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),new THREE.MeshBasicMaterial({color:accessory}));
     tip.position.set(0,2.78,0); g.add(stem,tip);
   } else if(item==='backpack'){
-    const pack=new THREE.Mesh(new THREE.BoxGeometry(.58,.7,.22),new THREE.MeshLambertMaterial({color:0x8e6cc0}));
+    const pack=new THREE.Mesh(new THREE.BoxGeometry(.58,.7,.22),new THREE.MeshLambertMaterial({color:accessory}));
     pack.position.set(0,1.18,-.36); g.add(pack);
+  } else if(item==='horns'){
+    [-.22,.22].forEach(x=>{ const horn=new THREE.Mesh(new THREE.ConeGeometry(.14,.46,6),new THREE.MeshLambertMaterial({color:accessory,emissive:new THREE.Color(accessory).multiplyScalar(.25).getHex(),emissiveIntensity:.2})); horn.position.set(x,2.47,0); horn.rotation.z=x<0?.35:-.35; g.add(horn); });
+  } else if(item==='visor'){
+    visor.material.color.set(accessory); visor.scale.set(1.12,1.35,1.2);
+  } else if(item==='scarf'){
+    const scarf=new THREE.Mesh(new THREE.TorusGeometry(.48,.1,8,20),new THREE.MeshLambertMaterial({color:accessory})); scarf.rotation.x=Math.PI/2; scarf.position.set(0,1.58,0); g.add(scarf);
+    const tail=new THREE.Mesh(new THREE.BoxGeometry(.16,.65,.08),new THREE.MeshLambertMaterial({color:accessory})); tail.position.set(.34,1.28,-.12); tail.rotation.z=-.25; g.add(tail);
+  } else if(item==='drone'){
+    const drone=new THREE.Mesh(new THREE.SphereGeometry(.2,12,8),new THREE.MeshBasicMaterial({color:accessory})); drone.position.set(.72,2.62,.12); g.add(drone);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.3,.035,6,18),new THREE.MeshBasicMaterial({color:accessory})); ring.rotation.x=Math.PI/2; ring.position.copy(drone.position); g.add(ring);
+  } else if(item==='wings'){
+    [-1,1].forEach(side=>{ const wing=new THREE.Mesh(new THREE.BoxGeometry(.75,.08,.42),new THREE.MeshLambertMaterial({color:accessory,transparent:true,opacity:.8})); wing.position.set(side*.58,1.72,-.08); wing.rotation.z=side*.28; g.add(wing); });
+  } else if(item==='utility'){
+    const belt=new THREE.Mesh(new THREE.TorusGeometry(.5,.08,6,20),new THREE.MeshLambertMaterial({color:accessory})); belt.rotation.x=Math.PI/2; belt.position.set(0,1.02,0); g.add(belt);
+    [-.42,.42].forEach(x=>{ const pouch=new THREE.Mesh(new THREE.BoxGeometry(.18,.24,.14),new THREE.MeshLambertMaterial({color:accessory})); pouch.position.set(x,1.02,.04); g.add(pouch); });
   }
   g.userData.flash=flash;
   targetScene.add(g);
@@ -2725,7 +2752,7 @@ async function joinRoom(codeIn){
   if(save.map!==net.map){ save.map=net.map; persist(); renderMaps(); }
   const me=net.playersRef.child(net.sid);
   try{
-    await me.set({uid:fbUser.uid, name:save.name, avatarColor:avatarColor(), team:0, playing:false, dead:false, map:net.map, format:net.format, score:0, t:Date.now()});
+    await me.set({uid:fbUser.uid, name:save.name, avatarColor:avatarColor(), avatarItem:avatarItem(), avatarItemColor:avatarItemColor(), team:0, playing:false, dead:false, map:net.map, format:net.format, score:0, t:Date.now()});
     me.onDisconnect().remove();
   }catch(e){ mpMsg='Could not join — are you logged in?'; net.code=null; renderMpCard(); return false; }
   myPeerId=net.sid;
@@ -2970,7 +2997,7 @@ function syncRemotes(){
     }
     const rx=visibleSecret?pr.sx:pr.x, ry=visibleSecret?pr.sy:pr.y, rz=visibleSecret?pr.sz:pr.z;
     if(!r){
-      r={mesh:makeRig((p.presence&&p.presence.avatarColor)||peerColor(p.peer),p.presence&&p.presence.avatarItem), tx:0,ty:0,tz:0,tyaw:0, name:peerName(p.peer), snaps:[], phase:0, wep:null, hp:100, tag:null};
+      r={mesh:makeRig((p.presence&&p.presence.avatarColor)||peerColor(p.peer),p.presence&&p.presence.avatarItem,scene,p.presence&&p.presence.avatarItemColor), tx:0,ty:0,tz:0,tyaw:0, name:peerName(p.peer), snaps:[], phase:0, wep:null, hp:100, tag:null};
       if(typeof rx==='number'){ r.mesh.position.set(+rx||0,+ry||0,+rz||0); }
       r.tag=makeTag($('tags'),'');
       remotes.set(p.peer,r);
@@ -3401,7 +3428,7 @@ let exploring=false, hubSid=null, hubPlayers={}, hubUnsub=null, hubLastSent='', 
 function refreshLobbyAvatar(){
   if(!lobbyAvatar || !scene || !G || !G.lobby) return;
   const pos=lobbyAvatar.position.clone(), rot=lobbyAvatar.rotation.y;
-  scene.remove(lobbyAvatar); lobbyAvatar=makeRig(avatarColor(),avatarItem()); lobbyAvatar.position.copy(pos); lobbyAvatar.rotation.y=rot; lobbyAvatar.userData.isLocalLobbyAvatar=true;
+  scene.remove(lobbyAvatar); lobbyAvatar=makeRig(avatarColor(),avatarItem(),scene,avatarItemColor()); lobbyAvatar.position.copy(pos); lobbyAvatar.rotation.y=rot; lobbyAvatar.userData.isLocalLobbyAvatar=true;
   lobbyAvatar.traverse(c=>{ c.raycast=function(){}; });
 }
 function hubReady(){ return !!(rtdb && fbUser); }
@@ -3409,7 +3436,7 @@ function hubJoin(){
   if(!hubReady() || hubSid || !G || !G.lobby) return;
   const sid=fbUser.uid.slice(0,6)+'-'+Math.random().toString(36).slice(2,7), me=rtdb.ref('hub/players/'+sid);
   hubSid=sid;
-  me.set({uid:fbUser.uid, name:save.name, avatarColor:avatarColor(), avatarItem:avatarItem(), x:+G.pos.x.toFixed(2), y:0, z:+G.pos.z.toFixed(2), yaw:+yaw.toFixed(3), t:Date.now()}).catch(()=>{ if(hubSid===sid) hubSid=null; });
+  me.set({uid:fbUser.uid, name:save.name, avatarColor:avatarColor(), avatarItem:avatarItem(), avatarItemColor:avatarItemColor(), x:+G.pos.x.toFixed(2), y:0, z:+G.pos.z.toFixed(2), yaw:+yaw.toFixed(3), t:Date.now()}).catch(()=>{ if(hubSid===sid) hubSid=null; });
   me.onDisconnect().remove();
   const ref=rtdb.ref('hub/players'); const h=sn=>{ hubPlayers=sn.val()||{}; hubDirty=true; renderPlazaCount(); };
   ref.on('value',h); hubUnsub=()=>ref.off('value',h);
@@ -3437,7 +3464,7 @@ function renderPlazaCount(){
 }
 function publishLobbyPresence(){
   if(!G||!G.lobby) return;
-  const p={x:+G.pos.x.toFixed(2), y:+G.pos.y.toFixed(2), z:+G.pos.z.toFixed(2), yaw:+yaw.toFixed(3), avatarColor:avatarColor(), avatarItem:avatarItem()};
+  const p={x:+G.pos.x.toFixed(2), y:+G.pos.y.toFixed(2), z:+G.pos.z.toFixed(2), yaw:+yaw.toFixed(3), avatarColor:avatarColor(), avatarItem:avatarItem(), avatarItemColor:avatarItemColor()};
   if(hubSid){ const key=p.x+','+p.y+','+p.z+','+p.yaw+','+save.name; if(key!==hubLastSent){ hubLastSent=key; hubSend({...p, name:save.name, t:Date.now()}); } return; }
   if(room && room.kind!=='rtdb') room.presence({lobby:true,playing:false,name:save.name,format:save.matchFormat||'1v1',...p}).catch(()=>{});
 }
@@ -3447,7 +3474,7 @@ function syncLobbyRemotes(){
   plazaPeers().forEach(p=>{
     live.add(p.peer); let r=remotes.get(p.peer); const pr=p.presence||{};
     if(!r){
-      r={mesh:makeRig((pr.avatarColor)||peerColor(p.peer),pr.avatarItem), name:p.name, snaps:[], phase:0, wep:null, hp:100, tag:makeTag($('plaza-tags'),'plaza'), say:null, sayAt:0};
+      r={mesh:makeRig((pr.avatarColor)||peerColor(p.peer),pr.avatarItem,scene,pr.avatarItemColor), name:p.name, snaps:[], phase:0, wep:null, hp:100, tag:makeTag($('plaza-tags'),'plaza'), say:null, sayAt:0};
       r.mesh.position.set(+pr.x||0, Math.max(0,+pr.y||0), +pr.z||0);
       remotes.set(p.peer,r);
     }
@@ -3577,7 +3604,7 @@ function startLobbyWorld(){
   [-30,-20,20,30].forEach((x,i)=>{ box(2,2.8,2,x,1.4,8,i%2?0x35d0ba:0xff7a2f,{solid:true}); box(2.4,.28,2.4,x,2.95,8,0xffd166,{solid:true}); });
   const sp=[(Math.random()*2-1)*5, 0, 9+Math.random()*4];   // scatter spawns so players don't stack
   G={lobby:true,over:false,paused:false,pos:new THREE.Vector3(sp[0],0,sp[2]),vy:0,onGround:true,mvel:new THREE.Vector3(),t:0,lobbyPresenceAt:0}; yaw=0; pitch=0; faceCenter();
-  lobbyAvatar=makeRig(avatarColor(),avatarItem()); lobbyAvatar.position.copy(G.pos); lobbyAvatar.userData.isLocalLobbyAvatar=true;
+  lobbyAvatar=makeRig(avatarColor(),avatarItem(),scene,avatarItemColor()); lobbyAvatar.position.copy(G.pos); lobbyAvatar.userData.isLocalLobbyAvatar=true;
   lobbyAvatar.children.forEach(c=>{ c.raycast=function(){}; });   // never block the aim ray
   $('plaza-tags').innerHTML=''; ownTag=makeTag($('plaza-tags'),'plaza self'); ownTag.children[1].textContent=save.name;
   exploring=false; $('plaza-hud').style.display='none';
@@ -3662,7 +3689,7 @@ function startGame(testId=null,practice=false){
   }
   faceCenter();
   if(mode==='mp')
-    room.presence({lobby:false,playing:true, dead:false, map:save.map, name:save.name, avatarColor:avatarColor(), avatarItem:avatarItem(), format:save.matchFormat||'1v1', score:0,
+    room.presence({lobby:false,playing:true, dead:false, map:save.map, name:save.name, avatarColor:avatarColor(), avatarItem:avatarItem(), avatarItemColor:avatarItemColor(), format:save.matchFormat||'1v1', score:0,
       x:+G.pos.x.toFixed(2), y:0, z:+G.pos.z.toFixed(2), yaw:+yaw.toFixed(3)}).catch(()=>{});
   resetAbilityState(); buildViewModel();
   $('lobby').style.display='none'; $('hud').style.display='block';
@@ -4247,7 +4274,7 @@ $('leave').onclick=()=>{ backToLobby(); };
 $('again').onclick=()=>{ if(room && room.kind==='rtdb' && net.code && G && G.mode==='mp'){ if(isHost()) hostStart(); return; } startGame(); };
 $('tolobby').onclick=()=>{ if(room && room.kind==='rtdb' && net.code && G && G.mode==='mp' && isHost()) net.ref.child('match').set({state:'lobby'}).catch(()=>{}); backToLobby(); };
 function backToLobby(){
-  if(room) room.presence({lobby:true,playing:false,name:save.name,avatarColor:avatarColor(),avatarItem:avatarItem(),format:save.matchFormat||'1v1'}).catch(()=>{});
+  if(room) room.presence({lobby:true,playing:false,name:save.name,avatarColor:avatarColor(),avatarItem:avatarItem(),avatarItemColor:avatarItemColor(),format:save.matchFormat||'1v1'}).catch(()=>{});
   remotes.forEach(r=>{ if(scene) scene.remove(r.mesh); if(r.tag) r.tag.remove(); }); remotes.clear();
   $('tags').innerHTML=''; closeChat();
   G=null; scene=null;
