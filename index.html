@@ -441,6 +441,17 @@
   .mastery-card strong{display:block; color:var(--text); font-size:15px;}
   .mastery-card small{display:block; color:var(--dim); font-size:13px; margin-top:3px; line-height:1.35;}
   .mastery-card .bar{margin-top:7px; height:6px;}
+  .contract-launch{margin-top:8px; border-color:rgba(255,209,102,.45); color:var(--gold); background:rgba(255,209,102,.08);}
+  .contracts-modal{position:fixed; inset:0; z-index:62; display:none; place-items:center; padding:18px; background:rgba(7,10,16,.82); backdrop-filter:blur(6px);}
+  .contracts-modal.open{display:grid;}
+  .contracts-card{width:min(820px,100%); max-height:min(820px,calc(100vh - 36px)); overflow:auto; background:var(--panel); border:1px solid rgba(255,209,102,.4); border-radius:18px; padding:20px; box-shadow:0 24px 90px rgba(0,0,0,.6);}
+  .contracts-list{display:grid; gap:8px; margin-top:14px;}
+  .contract-row{display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:rgba(10,13,19,.42);}
+  .contract-row.done{border-color:rgba(53,208,186,.45); background:rgba(53,208,186,.08);}
+  .contract-row strong{display:block; color:var(--text); font-size:15px;}
+  .contract-row small{display:block; color:var(--dim); font-size:13px; line-height:1.35; margin-top:3px;}
+  .contract-progress{min-width:120px; text-align:right; color:var(--gold); font-size:13px;}
+  .contract-progress .bar{height:6px; margin-top:6px;}
   .wep-options{display:flex; gap:6px; flex-wrap:wrap; min-height:24px;}
   .wep-option{display:inline-flex; align-items:center; gap:5px; color:var(--dim); font-size:10.5px; background:var(--panel2);
     border:1px solid var(--line); border-radius:20px; padding:4px 8px;}
@@ -728,6 +739,15 @@
     <div class="modal-options" id="weapon-modal-wraps"></div>
   </div>
 </div>
+<div class="contracts-modal" id="contracts-modal" role="dialog" aria-modal="true" aria-labelledby="contracts-title">
+  <div class="contracts-card">
+    <div class="weapon-modal-head">
+      <div><div class="weapon-modal-title" id="contracts-title">Weapon contracts</div><div class="weapon-modal-sub" id="contracts-sub"></div></div>
+      <button class="modal-close" id="contracts-close" type="button" aria-label="Close contracts">✕</button>
+    </div>
+    <div class="contracts-list" id="contracts-list"></div>
+  </div>
+</div>
 <div class="secret-keypad" id="secret-keypad" role="dialog" aria-modal="true" aria-labelledby="secret-keypad-title">
   <div class="secret-keypad-card">
     <h2 id="secret-keypad-title">Keypad</h2>
@@ -886,6 +906,20 @@ const WEAPON_MILESTONES=[
   {id:'precision',metric:'headshots',target:150,label:'150 headshots',reward:'Precision badge'},
   {id:'champion',metric:'wins',target:50,label:'50 match wins',reward:'Champion title'}
 ];
+// Five hundred weapon-specific contracts. They are generated once from stable
+// inputs so every player sees the same escalating ladder without a huge data blob.
+const WEAPON_CONTRACTS=Object.fromEntries(WEAPONS.map(w=>[w.id,[]]));
+const CONTRACT_METRICS=[
+  {metric:'kills',unit:'eliminations',step:50},
+  {metric:'headshots',unit:'headshots',step:20},
+  {metric:'wins',unit:'match wins',step:5}
+];
+for(let i=0;i<500;i++){
+  const w=WEAPONS[i%WEAPONS.length], local=WEAPON_CONTRACTS[w.id].length, tier=local+1, type=CONTRACT_METRICS[local%CONTRACT_METRICS.length];
+  const target=tier*type.step;
+  WEAPON_CONTRACTS[w.id].push({id:`c${i+1}`,metric:type.metric,target,label:`${fmt(target)} ${type.unit} with ${w.name}`,reward:`${w.name} contract prize ${String(tier).padStart(2,'0')}`,tier});
+}
+const TOTAL_CONTRACTS=Object.values(WEAPON_CONTRACTS).reduce((n,list)=>n+list.length,0);
 const ABILITY_INFO={
   scope:{name:'Scope In/Out',key:'F'},
   doubleJump:{name:'Double Jump',key:'F'},
@@ -1036,7 +1070,7 @@ function defaults(){
   return {bombs:150, owned:['blaster'], equipped:'blaster', map:'arena', mode:'solo', matchFormat:'1v1', botLevel:1, winStreak:0, bestWinStreak:0, avatarColor:'#4fa3d1', avatarItem:'none', avatarItemColor:'#ffd166', secretKeypadFails:0, secretKeypadDay:'',
           name:'RIVAL-'+Math.floor(1000+Math.random()*9000),
           ownedSkins:[], skins:{}, ownedWraps:[], wrap:{}, roundsWon:0, level:1, xp:0, totalKills:0, headshots:0,
-          eventKey:'', eventCasesEarned:0, eventCasesOpened:0, eventTasks:[], eventStats:{kills:0,headshots:0,wins:0,bombs:0,damage:0}, weaponMastery:{}, masteryRewards:[], updatedAt:0};
+          eventKey:'', eventCasesEarned:0, eventCasesOpened:0, eventTasks:[], eventStats:{kills:0,headshots:0,wins:0,bombs:0,damage:0}, weaponMastery:{}, masteryRewards:[], weaponContractRewards:[], updatedAt:0};
 }
 function loadSave(){
   const d=defaults();
@@ -1199,7 +1233,7 @@ function profileBody(){
   return {bombs:save.bombs, owned:save.owned, equipped:save.equipped, ownedSkins:save.ownedSkins,
     skins:save.skins, ownedWraps:save.ownedWraps, wrap:save.wrap, name:save.name,
     roundsWon:save.roundsWon||0, level:save.level||1, xp:save.xp||0, totalKills:save.totalKills||0, headshots:save.headshots||0, matchFormat:save.matchFormat||'1v1', botLevel:save.botLevel||save.level||1, winStreak:save.winStreak||0, bestWinStreak:save.bestWinStreak||0, avatarColor:save.avatarColor||'#4fa3d1', avatarItem:save.avatarItem||'none', avatarItemColor:save.avatarItemColor||'#ffd166', secretKeypadFails:save.secretKeypadFails||0, secretKeypadDay:save.secretKeypadDay||'',
-    eventKey:save.eventKey, eventCasesEarned:save.eventCasesEarned||0, eventCasesOpened:save.eventCasesOpened||0, eventTasks:save.eventTasks||[], eventStats:save.eventStats||{}, weaponMastery:save.weaponMastery||{}, masteryRewards:save.masteryRewards||[], map:save.map, mode:save.mode, updatedAt:Date.now()};
+    eventKey:save.eventKey, eventCasesEarned:save.eventCasesEarned||0, eventCasesOpened:save.eventCasesOpened||0, eventTasks:save.eventTasks||[], eventStats:save.eventStats||{}, weaponMastery:save.weaponMastery||{}, masteryRewards:save.masteryRewards||[], weaponContractRewards:save.weaponContractRewards||[], map:save.map, mode:save.mode, updatedAt:Date.now()};
 }
 function mergeProfile(d){
   if(!d || typeof d!=='object') return;
@@ -1220,6 +1254,7 @@ function mergeProfile(d){
   if(typeof d.avatarItemColor==='string' && /^#[0-9a-f]{6}$/i.test(d.avatarItemColor)) save.avatarItemColor=d.avatarItemColor;
   if(d.weaponMastery && typeof d.weaponMastery==='object') save.weaponMastery=d.weaponMastery;
   if(Array.isArray(d.masteryRewards)) save.masteryRewards=[...new Set([...(save.masteryRewards||[]),...d.masteryRewards.filter(x=>typeof x==='string')])];
+  if(Array.isArray(d.weaponContractRewards)) save.weaponContractRewards=[...new Set([...(save.weaponContractRewards||[]),...d.weaponContractRewards.filter(x=>typeof x==='string')])];
   if(typeof d.secretKeypadFails==='number') save.secretKeypadFails=Math.max(0,Math.min(3,Math.floor(d.secretKeypadFails)));
   if(typeof d.secretKeypadDay==='string') save.secretKeypadDay=d.secretKeypadDay;
   if(d.eventKey===save.eventKey){
@@ -1666,6 +1701,7 @@ function renderShop(){
     card.appendChild(btn);
     const test=document.createElement('button'); test.className='wbtn test'; test.textContent=owned?'PRACTICE RANGE':'TRY IT FREE'; test.onclick=()=>startGame(w.id,true); card.appendChild(test);
     const customize=document.createElement('button'); customize.className='wbtn customize-btn'; customize.textContent='CUSTOMIZE'; customize.onclick=()=>openWeaponModal(w.id); card.appendChild(customize);
+    const contracts=document.createElement('button'); contracts.className='wbtn contract-launch'; contracts.textContent='CONTRACTS'; contracts.setAttribute('aria-label',`Open ${w.name} contracts`); contracts.onclick=()=>openWeaponContracts(w.id); card.appendChild(contracts);
     $('shop').appendChild(card);
   });
   const nothing=list.length===0;
@@ -1678,18 +1714,26 @@ function renderShop(){
 function ensureWeaponMastery(){
   if(!save.weaponMastery || typeof save.weaponMastery!=='object' || Array.isArray(save.weaponMastery)) save.weaponMastery={};
   if(!Array.isArray(save.masteryRewards)) save.masteryRewards=[];
+  if(!Array.isArray(save.weaponContractRewards)) save.weaponContractRewards=[];
   WEAPONS.forEach(w=>{ const p=save.weaponMastery[w.id]; if(!p||typeof p!=='object') save.weaponMastery[w.id]={kills:0,headshots:0,wins:0}; else { p.kills=+p.kills||0; p.headshots=+p.headshots||0; p.wins=+p.wins||0; } });
 }
 function renderMastery(){
   const el=$('weapon-mastery'); if(!el) return; ensureWeaponMastery();
-  const cards=WEAPONS.map(w=>{
-    const p=save.weaponMastery[w.id], next=WEAPON_MILESTONES.find(m=>!save.masteryRewards.includes(`${w.id}:${m.id}`));
-    if(!next) return `<div class="mastery-card"><strong>${esc(w.name)} · COMPLETE</strong><small>All four exclusive prizes earned.</small></div>`;
-    const have=Math.min(next.target,Math.floor(p[next.metric]||0)), pct=Math.round(have/next.target*100);
-    return `<div class="mastery-card"><strong>${esc(w.name)}</strong><small>${esc(next.label)} · exclusive ${esc(next.reward)}</small><div class="bar"><i style="width:${pct}%;background:${cssHex(w.color)}"></i></div><small>${fmt(have)} / ${fmt(next.target)}</small></div>`;
-  }).join('');
-  el.innerHTML=`<div class="mastery-head"><div><div class="mastery-title">Weapon mastery rewards</div><div class="mastery-sub">Every weapon has four difficult milestones. Rewards are earned only through completed matches and are not sold in the store.</div></div><span class="pill legendary">${save.masteryRewards.length} prizes earned</span></div><div class="mastery-grid">${cards}</div>`;
+  const earned=save.weaponContractRewards.length;
+  el.innerHTML=`<div class="mastery-head"><div><div class="mastery-title">Weapon contracts</div><div class="mastery-sub">${TOTAL_CONTRACTS} escalating, weapon-specific bonuses. Press <b>CONTRACTS</b> on a weapon to view only that weapon's ladder. Progress counts after completed matches.</div></div><span class="pill legendary">${earned} / ${TOTAL_CONTRACTS} prizes earned</span></div>`;
 }
+function contractKey(wid,id){ return `${wid}:${id}`; }
+function renderWeaponContracts(wid){
+  const w=WEAPONS.find(x=>x.id===wid), list=WEAPON_CONTRACTS[wid]||[], p=save.weaponMastery[wid]||{};
+  $('contracts-title').textContent=`${w?w.name:'Weapon'} contracts`;
+  $('contracts-sub').textContent=`${list.length} contracts · rewards are earned only after completed matches · ${save.weaponContractRewards.filter(k=>k.startsWith(`${wid}:`)).length}/${list.length} complete`;
+  $('contracts-list').innerHTML=list.map(c=>{
+    const value=Math.floor(p[c.metric]||0), done=save.weaponContractRewards.includes(contractKey(wid,c.id)), pct=Math.min(100,Math.round(value/c.target*100));
+    return `<div class="contract-row ${done?'done':''}"><div><strong>${c.tier}. ${esc(c.label)}</strong><small>Exclusive reward: ${esc(c.reward)}</small></div><div class="contract-progress">${done?'COMPLETE':`${fmt(Math.min(value,c.target))} / ${fmt(c.target)}`}<div class="bar"><i style="width:${done?100:pct}%;background:${cssHex(w.color)}"></i></div></div></div>`;
+  }).join('');
+}
+function openWeaponContracts(wid){ ensureWeaponMastery(); renderWeaponContracts(wid); $('contracts-modal').dataset.weapon=wid; $('contracts-modal').classList.add('open'); }
+function closeWeaponContracts(){ $('contracts-modal').classList.remove('open'); }
 function commitWeaponMastery(won){
   if(!G || G.practice) return;
   ensureWeaponMastery();
@@ -1700,8 +1744,10 @@ function commitWeaponMastery(won){
   if(won && G.wep){ const p=save.weaponMastery[G.wep]||(save.weaponMastery[G.wep]={kills:0,headshots:0,wins:0}); p.wins++; }
   const earned=[];
   WEAPONS.forEach(w=>{ const p=save.weaponMastery[w.id]; WEAPON_MILESTONES.forEach(m=>{ const key=`${w.id}:${m.id}`; if(!save.masteryRewards.includes(key) && (+p[m.metric]||0)>=m.target){ save.masteryRewards.push(key); earned.push(`${w.name}: ${m.reward}`); } }); });
+  WEAPONS.forEach(w=>{ const p=save.weaponMastery[w.id]; (WEAPON_CONTRACTS[w.id]||[]).forEach(c=>{ const key=contractKey(w.id,c.id); if(!save.weaponContractRewards.includes(key) && (+p[c.metric]||0)>=c.target){ save.weaponContractRewards.push(key); earned.push(`${w.name}: ${c.reward}`); } }); });
   if(earned.length){ persist(); earned.forEach(label=>feed(`🏅 Mastery reward unlocked: <b>${esc(label)}</b>`)); }
   renderMastery();
+  const open=$('contracts-modal'); if(open.classList.contains('open')) renderWeaponContracts(open.dataset.weapon);
 }
 function cosButton(owned,equipped,price,onBuy,onEquip){
   const btn=document.createElement('button');
@@ -1798,7 +1844,10 @@ function openWeaponModal(wid){
 function closeWeaponModal(){ $('weapon-modal').classList.remove('open'); if(typeof exploring!=='undefined' && exploring && G && G.lobby) lockPointer(); }
 $('weapon-modal-close').onclick=closeWeaponModal;
 $('weapon-modal').addEventListener('click',e=>{ if(e.target.id==='weapon-modal') closeWeaponModal(); });
+$('contracts-close').onclick=closeWeaponContracts;
+$('contracts-modal').addEventListener('click',e=>{ if(e.target.id==='contracts-modal') closeWeaponContracts(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && $('weapon-modal').classList.contains('open')){ closeWeaponModal(); e.stopPropagation(); } });   // only the modal closes; the plaza stays
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && $('contracts-modal').classList.contains('open')){ closeWeaponContracts(); e.stopPropagation(); } });
 /* armory toolbar wiring */
 $('shop-q').addEventListener('input',e=>{ shopUI.q=e.target.value; $('shop-clr').hidden=!shopUI.q; renderShop(); });
 $('shop-clr').onclick=()=>{ shopUI.q=''; $('shop-q').value=''; $('shop-clr').hidden=true; renderShop(); $('shop-q').focus(); };
