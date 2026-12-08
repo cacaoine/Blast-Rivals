@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <title>Blast Rivals</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cherry+Cream+Soda&family=Caveat:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cherry+Cream+Soda&family=Rubik:wght@400;500;600;700&display=swap">
 <style>
   :root{
     --bg:#10141c; --panel:#1a2130; --panel2:#222b3d; --line:#2e3950;
@@ -16,9 +16,9 @@
   }
   #c{position:fixed; inset:0; display:block; z-index:0; pointer-events:none;}
   .overlay{position:fixed; inset:0; display:flex; flex-direction:column; align-items:center;
-    justify-content:flex-start; overflow-y:auto; background:linear-gradient(rgba(16,20,28,.9),rgba(16,20,28,.97)),radial-gradient(1200px 700px at 50% -10%, #1c2536 0%, #10141c 60%);
+    justify-content:flex-start; overflow-y:auto; background:linear-gradient(rgba(7,10,16,.97),rgba(7,10,16,.995)),radial-gradient(1200px 700px at 50% -10%, #172033 0%, #070a10 64%);
     padding:18px 16px 48px; z-index:20; scroll-behavior:smooth;}
-  #lobby{background:linear-gradient(rgba(16,20,28,.18),rgba(16,20,28,.42)),radial-gradient(1200px 700px at 50% -10%, rgba(38,54,90,.34) 0%, rgba(16,20,28,.52) 72%);}
+  #lobby{background:linear-gradient(rgba(7,10,16,.96),rgba(7,10,16,.99)),radial-gradient(1200px 700px at 50% -10%, rgba(38,54,90,.18) 0%, rgba(7,10,16,.75) 72%);}
   .site-header{width:min(980px,100%); display:flex; align-items:center; justify-content:space-between; gap:16px;
     padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:rgba(26,33,48,.9);
     box-shadow:0 8px 24px rgba(0,0,0,.18);}
@@ -51,13 +51,12 @@
     color:var(--text); text-transform:uppercase; line-height:1;}
   h1.logo em{font-style:normal; color:var(--accent);}
   .tag{color:var(--dim); margin-top:6px; font-size:14px; letter-spacing:.4px;}
-  .hero{width:min(760px,100%); margin-top:26px; padding:28px 24px; text-align:center;
-    background:linear-gradient(135deg,rgba(255,122,47,.16),rgba(26,33,48,.92) 65%);
-    border:1px solid rgba(255,122,47,.35); border-radius:16px; box-shadow:0 16px 40px rgba(0,0,0,.2);}
-  .hero h2{font-family:'Russo One',Rubik,sans-serif; font-size:clamp(28px,5vw,44px); letter-spacing:1px;
+  .hero{width:min(980px,100%); margin-top:16px; padding:16px 18px; text-align:left;
+    background:rgba(26,33,48,.78); border:1px solid var(--line); border-radius:10px; box-shadow:0 12px 28px rgba(0,0,0,.22);}
+  .hero h2{font-family:'Russo One',Rubik,sans-serif; font-size:clamp(24px,4vw,32px); letter-spacing:1px;
     text-transform:uppercase; line-height:1.05; color:var(--text);}
-  .hero p{max-width:520px; margin:10px auto 0; color:var(--dim); font-size:14px; line-height:1.5;}
-  .hero-cta{margin-top:18px; border:1px solid var(--accent); border-radius:9px; padding:11px 20px;
+  .hero p{max-width:520px; margin:6px 0 0; color:var(--dim); font-size:15px; line-height:1.5;}
+  .hero-cta{display:none; margin-top:18px; border:1px solid var(--accent); border-radius:9px; padding:11px 20px;
     background:var(--accent); color:#1a1006; font-family:Rubik,sans-serif; font-size:13px;
     font-weight:700; cursor:pointer; letter-spacing:.5px; transition:filter .1s, transform .1s;}
   .hero-cta:hover{filter:brightness(1.1); transform:translateY(-1px);}
@@ -548,11 +547,11 @@
   .obtn.primary{background:var(--accent); color:#1a1006; border:none;}
   .obtn:hover{filter:brightness(1.12);}
   @media (max-width:480px){ .playbtn{width:100%; padding:16px;} }
-  /* Typography: Caveat carries the interface copy; Cherry Cream Soda marks titles. */
-  body, body *{font-family:'Caveat',cursive !important; font-weight:700 !important;}
+  /* Readable game UI: Rubik carries controls and copy; Cherry Cream Soda is reserved for titles. */
+  body, body *{font-family:Rubik,system-ui,sans-serif !important; font-weight:500 !important;}
   /* Keep the interface easy to read at a glance. The small labels are enlarged
      too, so the visual hierarchy stays intact instead of leaving tiny text behind. */
-  body{font-size:20px;}
+  body{font-size:16px;}
   .header-nav a,.header-profile button,.rival-join,.lobby-world-help,.lobby-stage-copy,
   .tag,.hero p,.wallet small,.account-note,.event-copy,.event-task,.loot-row,.mapdesc,
   .wep-desc,.stats,.hint,.copyright,.modedesc,.namerow,.cos-desc,.cos-for,.pl-chip,
@@ -577,7 +576,9 @@
   h1,h2,h3,h4,h5,h6,[class*="title"],[class*="name"],.header-brand,.mapname,.wep-name,
   .playbtn,.footer-label,.modename,.gl-code,.mp-code,.primary-btn,.big,#wep-label,#ammo,#score-box{
     font-family:'Cherry Cream Soda',cursive !important;
+    font-weight:400 !important;
   }
+  .lobby-world-help,.lobby-stage{display:none;}
 </style>
 
 <canvas id="c"></canvas>
@@ -628,6 +629,7 @@
       <a href="#mode-section">Game mode</a>
       <a href="#maps-section">Maps</a>
       <a href="#armory">Armory</a>
+      <a href="#" id="nav-explore-lobby">Plaza</a>
       <a href="#acct">Profile</a>
     </nav>
     <div class="header-profile" id="header-profile"><span class="header-avatar">?</span><span class="header-user"><b>Player</b><small>Loading…</small></span></div>
@@ -645,9 +647,8 @@
   <h1 class="logo">Blast <em>Rivals</em></h1>
   <div class="tag">Deathmatch shooter &middot; first to 10 eliminations wins the round</div>
   <section class="hero" aria-labelledby="hero-title">
-    <h2 id="hero-title">Own the arena.</h2>
-    <p>Choose your rivals, tune your loadout, and fight your way to the top.</p>
-    <button class="hero-cta" type="button" onclick="document.getElementById('armory').scrollIntoView({behavior:'smooth',block:'start'})">Build your loadout</button>
+    <h2 id="hero-title">Ready up.</h2>
+    <p>Choose a mode and map, check your loadout, then deploy.</p>
   </section>
   <div class="wallet">💣 <span id="wallet-n">0</span> <small>bombs</small></div>
   <div class="playerbar" id="acct"><div class="pb-id"><span class="avatar">?</span><div><div class="pb-name">Loading…</div><div class="pb-sub">Checking your account</div></div></div></div>
@@ -4371,4 +4372,5 @@ document.addEventListener('click',e=>{ if(G && !G.lobby && !G.over && !G.paused 
 })();
 startLobbyWorld();
 $('explore-lobby').onclick=()=>{ $('explore-lobby').blur(); enterExplore(); };
+$('nav-explore-lobby').onclick=e=>{ e.preventDefault(); enterExplore(); };
 </script>
