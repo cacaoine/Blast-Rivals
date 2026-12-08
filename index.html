@@ -1069,7 +1069,8 @@ const EVENT_TASKS=[
   ...[300,900,1800,3000,5000].map((target,i)=>({label:`Earn ${target} event bombs`,metric:'bombs',target})),
   ...[100,300,600,1000,1500].map((target,i)=>({label:`Deal ${target} damage to rivals`,metric:'damage',target})),
 ];
-const GOLDEN_CASE_ANCHOR=new Date(2026,0,8,0,0,0,0);
+// Launch the current cycle today; later dates continue on the monthly / +7-day cadence.
+const GOLDEN_CASE_ANCHOR=new Date(2026,11,7,0,0,0,0);
 function goldenEventAt(index){
   const d=new Date(GOLDEN_CASE_ANCHOR);
   for(let i=0;i<index;i++){ d.setMonth(d.getMonth()+1); if(i%2===1) d.setDate(d.getDate()+7); }
