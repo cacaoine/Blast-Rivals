@@ -1069,25 +1069,25 @@ const EVENT_TASKS=[
   ...[300,900,1800,3000,5000].map((target,i)=>({label:`Earn ${target} event bombs`,metric:'bombs',target})),
   ...[100,300,600,1000,1500].map((target,i)=>({label:`Deal ${target} damage to rivals`,metric:'damage',target})),
 ];
-function eventDay(year,month){ let h=2166136261; for(const c of `${year}-${month}-golden-cases`){h=Math.imul(h^c.charCodeAt(0),16777619);} return 2+((h>>>0)%27); }
-function eventDateFor(year,month){ return new Date(year,month,eventDay(year,month),0,0,0,0); }
+const GOLDEN_CASE_ANCHOR=new Date(2026,0,8,0,0,0,0);
+function goldenEventAt(index){
+  const d=new Date(GOLDEN_CASE_ANCHOR);
+  for(let i=0;i<index;i++){ d.setMonth(d.getMonth()+1); if(i%2===1) d.setDate(d.getDate()+7); }
+  return d;
+}
 function goldenCaseSchedule(from=new Date(),count=6){
   const start=new Date(from.getFullYear(),from.getMonth(),from.getDate(),0,0,0,0), dates=[];
-  let cursor=new Date(start.getFullYear(),start.getMonth(),1,0,0,0,0);
-  while(dates.length<count){
-    const date=eventDateFor(cursor.getFullYear(),cursor.getMonth());
-    if(date>=start) dates.push(date);
-    cursor.setMonth(cursor.getMonth()+1);
-  }
+  let index=0, date=goldenEventAt(index);
+  while(date<start){ index++; date=goldenEventAt(index); }
+  while(dates.length<count){ dates.push(date); index++; date=goldenEventAt(index); }
   return dates;
 }
 function eventDateLabel(date){ return date.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }
 function eventInfo(date=new Date()){
   const today=new Date(date.getFullYear(),date.getMonth(),date.getDate(),0,0,0,0);
-  const current=eventDateFor(today.getFullYear(),today.getMonth());
-  const active=today.getTime()===current.getTime(), target=active||current>today?current:goldenCaseSchedule(today,2)[0];
+  const schedule=goldenCaseSchedule(today,6), target=schedule[0], active=today.getTime()===target.getTime();
   const daysUntil=Math.round((target-today)/86400000);
-  return {key:`${target.getFullYear()}-${String(target.getMonth()+1).padStart(2,'0')}`,day:target.getDate(),active,warning:daysUntil===1,daysUntil,date:target,schedule:goldenCaseSchedule(today,6)};
+  return {key:`${target.getFullYear()}-${String(target.getMonth()+1).padStart(2,'0')}`,day:target.getDate(),active,warning:daysUntil===1,daysUntil,date:target,schedule};
 }
 function ensureEventState(){
   const info=eventInfo();
@@ -1129,7 +1129,7 @@ function renderEvent(){
   const upcoming=info.schedule.slice(0,3).map(eventDateLabel).join(' · ');
   const sub=info.active?`It's on! Finish tasks today — every 5 earns a Golden Case, up to 5 cases. Upcoming dates: ${upcoming}.`
            :info.warning?'Starts tomorrow. Rest up — the tasks are tough and only count on the day.'
-           :`One day a month, 25 hard tasks, up to 5 Golden Cases. Next one: ${eventDateLabel(info.date)}. Upcoming dates: ${upcoming}.`;
+           :`Scheduled about every month, with occasional one-month-plus-one-week gaps. Next one: ${eventDateLabel(info.date)}. Upcoming dates: ${upcoming}.`;
   const cases=[0,1,2,3,4].map(i=>`<span class="case ${i<save.eventCasesOpened?'opened':i<save.eventCasesEarned?'earned':''}" title="${i<save.eventCasesOpened?'Opened':i<save.eventCasesEarned?'Ready to open':'Locked'}">${i<save.eventCasesOpened?'📭':'🎁'}</span>`).join('');
   const cats=Object.keys(EVENT_METRICS).map(m=>{
     const tasks=EVENT_TASKS.map((t,i)=>({...t,i})).filter(t=>t.metric===m);
